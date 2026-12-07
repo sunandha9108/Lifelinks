@@ -1,0 +1,3282 @@
+<!DOCTYPE html>
+<html class="">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>LifeLink</title>
+        <style>
+            .error-boundary {
+                border: 2px dashed rgba(255, 0, 0, 0.3);
+                position: relative;
+            }
+            .error-boundary::after {
+                content: "⚠️";
+                position: absolute;
+                top: 0;
+                right: 0;
+                background: rgba(255, 0, 0, 0.1);
+                color: red;
+                font-size: 14px;
+                padding: 2px 6px;
+                border-radius: 0 0 0 4px;
+                pointer-events: none;
+            }
+            .loading-spinner {
+                @apply flex items-center justify-center;
+                @apply min-h-[200px];
+                @apply bg-gradient-to-br from-white/5 to-white/10;
+                @apply rounded-xl;
+                @apply backdrop-blur-sm;
+            }
+            .loading-spinner::after {
+                content: '';
+                @apply w-12 h-12;
+                @apply border-4 border-primary/20;
+                @apply border-t-primary;
+                @apply rounded-full;
+                @apply animate-spin;
+                @apply shadow-lg;
+            }
+
+            /* Base text and background colors for all elements */
+            body {
+                @apply bg-background text-foreground;
+            }
+
+            /* Form elements styling */
+            input, textarea, select {
+                @apply bg-background text-foreground border-input;
+                @apply placeholder:text-muted-foreground;
+                @apply focus:outline-none focus:ring-2 focus:ring-ring;
+            }
+
+            /* Handle filled state */
+            input:not(:placeholder-shown),
+            textarea:not(:placeholder-shown),
+            select:not(:placeholder-shown) {
+                @apply bg-background;
+            }
+
+            /* Ensure proper contrast in both modes */
+            .dark input, .dark textarea, .dark select {
+                @apply bg-background/95;
+            }
+
+            input, textarea, select {
+                @apply bg-background/95;
+            }
+
+            /* Handle disabled state */
+            input:disabled,
+            textarea:disabled,
+            select:disabled {
+                @apply opacity-50 cursor-not-allowed;
+            }
+
+            /* Button styling */
+            button {
+                @apply bg-primary text-primary-foreground hover:bg-primary/90;
+                @apply disabled:opacity-50 disabled:cursor-not-allowed;
+                @apply focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2;
+            }
+
+            /* Secondary button variant */
+            button.secondary {
+                @apply bg-secondary text-secondary-foreground hover:bg-secondary/80;
+            }
+
+            /* Card styling */
+            .card {
+                @apply bg-card text-card-foreground;
+                @apply border border-border;
+                @apply rounded-lg shadow-sm;
+            }
+
+            /* Popover and dropdown styling */
+            .popover {
+                @apply bg-popover text-popover-foreground;
+                @apply border border-border;
+                @apply shadow-md rounded-md;
+            }
+
+            /* Link styling */
+            a {
+                @apply text-primary hover:text-primary/80;
+                @apply focus:outline-none focus:ring-2 focus:ring-ring;
+            }
+
+            /* Muted text */
+            .text-muted {
+                @apply text-muted-foreground;
+            }
+
+            /* Accent backgrounds */
+            .bg-accent {
+                @apply bg-accent text-accent-foreground;
+            }
+
+            /* Destructive elements */
+            .destructive {
+                @apply bg-destructive text-destructive-foreground hover:bg-destructive/90;
+            }
+
+            /* Code blocks and pre elements */
+            pre, code {
+                @apply bg-muted text-muted-foreground;
+                @apply rounded px-[0.3em] py-[0.2em];
+            }
+
+            /* Table styling */
+            table {
+                @apply border-collapse w-full;
+            }
+
+            th, td {
+                @apply border border-border;
+                @apply p-2 text-left;
+            }
+
+            th {
+                @apply bg-muted font-semibold;
+            }
+
+            /* Badge/tag styling */
+            .badge {
+                @apply inline-flex items-center rounded-full;
+                @apply px-2.5 py-0.5 text-xs font-semibold;
+                @apply bg-primary/10 text-primary-foreground;
+            }
+
+            /* Focus outline for accessibility */
+            :focus-visible {
+                @apply outline-none ring-2 ring-ring ring-offset-2;
+            }
+
+            /* Selection styling */
+            ::selection {
+                @apply bg-primary/20 text-foreground;
+            }
+        </style>
+
+        <!-- Styles -->
+        <style>
+            :root {
+                --background: 0 0% 100%;
+                --foreground: 222.2 84% 4.9%;
+                --card: 0 0% 100%;
+                --card-foreground: 222.2 84% 4.9%;
+                --popover: 0 0% 100%;
+                --popover-foreground: 222.2 84% 4.9%;
+                --primary: 222.2 47.4% 11.2%;
+                --primary-foreground: 210 40% 98%;
+                --secondary: 210 40% 96.1%;
+                --secondary-foreground: 222.2 47.4% 11.2%;
+                --muted: 210 40% 96.1%;
+                --muted-foreground: 215.4 16.3% 46.9%;
+                --accent: 210 40% 96.1%;
+                --accent-foreground: 222.2 47.4% 11.2%;
+                --destructive: 0 84.2% 60.2%;
+                --destructive-foreground: 210 40% 98%;
+                --border: 214.3 31.8% 91.4%;
+                --input: 214.3 31.8% 91.4%;
+                --ring: 222.2 84% 4.9%;
+                --radius: 0.5rem;
+            }
+            .dark {
+                --background: 222.2 84% 4.9%;
+                --foreground: 210 40% 98%;
+                --card: 222.2 84% 4.9%;
+                --card-foreground: 210 40% 98%;
+                --popover: 222.2 84% 4.9%;
+                --popover-foreground: 210 40% 98%;
+                --primary: 210 40% 98%;
+                --primary-foreground: 222.2 47.4% 11.2%;
+                --secondary: 217.2 32.6% 17.5%;
+                --secondary-foreground: 210 40% 98%;
+                --muted: 217.2 32.6% 17.5%;
+                --muted-foreground: 215 20.2% 65.1%;
+                --accent: 217.2 32.6% 17.5%;
+                --accent-foreground: 210 40% 98%;
+                --destructive: 0 62.8% 30.6%;
+                --destructive-foreground: 210 40% 98%;
+                --border: 217.2 32.6% 17.5%;
+                --input: 217.2 32.6% 17.5%;
+                --ring: 212.7 26.8% 83.9%;
+            }
+        </style>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <script>
+            tailwind.config = {
+                darkMode: ["class"],
+                theme: {
+                    container: {
+                        center: true,
+                        padding: "2rem",
+                        screens: {
+                            "2xl": "1400px",
+                        },
+                    },
+                    extend: {
+                        colors: {
+                            border: "hsl(var(--border))",
+                            input: "hsl(var(--input))",
+                            ring: "hsl(var(--ring))",
+                            background: "hsl(var(--background))",
+                            foreground: "hsl(var(--foreground))",
+                            primary: {
+                                DEFAULT: "hsl(var(--primary))",
+                                foreground: "hsl(var(--primary-foreground))",
+                            },
+                            secondary: {
+                                DEFAULT: "hsl(var(--secondary))",
+                                foreground: "hsl(var(--secondary-foreground))",
+                            },
+                            destructive: {
+                                DEFAULT: "hsl(var(--destructive))",
+                                foreground: "hsl(var(--destructive-foreground))",
+                            },
+                            muted: {
+                                DEFAULT: "hsl(var(--muted))",
+                                foreground: "hsl(var(--muted-foreground))",
+                            },
+                            accent: {
+                                DEFAULT: "hsl(var(--accent))",
+                                foreground: "hsl(var(--accent-foreground))",
+                            },
+                            popover: {
+                                DEFAULT: "hsl(var(--popover))",
+                                foreground: "hsl(var(--popover-foreground))",
+                            },
+                            card: {
+                                DEFAULT: "hsl(var(--card))",
+                                foreground: "hsl(var(--card-foreground))",
+                            },
+                        },
+                        borderRadius: {
+                            lg: "var(--radius)",
+                            md: "calc(var(--radius) - 2px)",
+                            sm: "calc(var(--radius) - 4px)",
+                        },
+                    },
+                },
+            }
+        </script>
+
+        <!-- Load React only -->
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+        <script>
+            // Ensure React and ReactDOM are globally available
+            if (!window.React || !window.ReactDOM) {
+               throw new Error('React or ReactDOM not loaded');
+            }
+
+            window.React = React;
+            window.ReactDOM = ReactDOM;
+            window.createPortal = ReactDOM.createPortal;
+        </script>
+    </head>
+    <body class="bg-background text-foreground">
+        <div id="root"></div>
+        <script>
+            var App = (() => {
+  var __create = Object.create;
+  var __defProp = Object.defineProperty;
+  var __defProps = Object.defineProperties;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+  var __getProtoOf = Object.getPrototypeOf;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __propIsEnum = Object.prototype.propertyIsEnumerable;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __spreadValues = (a, b) => {
+    for (var prop in b || (b = {}))
+      if (__hasOwnProp.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    if (__getOwnPropSymbols)
+      for (var prop of __getOwnPropSymbols(b)) {
+        if (__propIsEnum.call(b, prop))
+          __defNormalProp(a, prop, b[prop]);
+      }
+    return a;
+  };
+  var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+  var __objRest = (source, exclude) => {
+    var target = {};
+    for (var prop in source)
+      if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+        target[prop] = source[prop];
+    if (source != null && __getOwnPropSymbols)
+      for (var prop of __getOwnPropSymbols(source)) {
+        if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+          target[prop] = source[prop];
+      }
+    return target;
+  };
+  var __commonJS = (cb, mod) => function __require() {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  };
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+    // If the importer is in node compatibility mode or this is not an ESM
+    // file that has been converted to a CommonJS file using a Babel-
+    // compatible transform (i.e. "__esModule" has not been set), then set
+    // "default" to the CommonJS "module.exports" for node compatibility.
+    isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+    mod
+  ));
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // react-globals:react
+  var require_react = __commonJS({
+    "react-globals:react"(exports, module) {
+      module.exports = window.React;
+    }
+  });
+
+  // <stdin>
+  var stdin_exports = {};
+  __export(stdin_exports, {
+    default: () => App
+  });
+  var import_react3 = __toESM(require_react());
+
+  // node_modules/lucide-react/dist/esm/createLucideIcon.js
+  var import_react2 = __toESM(require_react());
+
+  // node_modules/lucide-react/dist/esm/shared/src/utils.js
+  var toKebabCase = (string) => string.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+  var toCamelCase = (string) => string.replace(
+    /^([A-Z])|[\s-_]+(\w)/g,
+    (match, p1, p2) => p2 ? p2.toUpperCase() : p1.toLowerCase()
+  );
+  var toPascalCase = (string) => {
+    const camelCase = toCamelCase(string);
+    return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
+  };
+  var mergeClasses = (...classes) => classes.filter((className, index, array) => {
+    return Boolean(className) && className.trim() !== "" && array.indexOf(className) === index;
+  }).join(" ").trim();
+  var hasA11yProp = (props) => {
+    for (const prop in props) {
+      if (prop.startsWith("aria-") || prop === "role" || prop === "title") {
+        return true;
+      }
+    }
+  };
+
+  // node_modules/lucide-react/dist/esm/Icon.js
+  var import_react = __toESM(require_react());
+
+  // node_modules/lucide-react/dist/esm/defaultAttributes.js
+  var defaultAttributes = {
+    xmlns: "http://www.w3.org/2000/svg",
+    width: 24,
+    height: 24,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round",
+    strokeLinejoin: "round"
+  };
+
+  // node_modules/lucide-react/dist/esm/Icon.js
+  var Icon = (0, import_react.forwardRef)(
+    (_a, ref) => {
+      var _b = _a, {
+        color = "currentColor",
+        size = 24,
+        strokeWidth = 2,
+        absoluteStrokeWidth,
+        className = "",
+        children,
+        iconNode
+      } = _b, rest = __objRest(_b, [
+        "color",
+        "size",
+        "strokeWidth",
+        "absoluteStrokeWidth",
+        "className",
+        "children",
+        "iconNode"
+      ]);
+      return (0, import_react.createElement)(
+        "svg",
+        __spreadValues(__spreadValues(__spreadProps(__spreadValues({
+          ref
+        }, defaultAttributes), {
+          width: size,
+          height: size,
+          stroke: color,
+          strokeWidth: absoluteStrokeWidth ? Number(strokeWidth) * 24 / Number(size) : strokeWidth,
+          className: mergeClasses("lucide", className)
+        }), !children && !hasA11yProp(rest) && { "aria-hidden": "true" }), rest),
+        [
+          ...iconNode.map(([tag, attrs]) => (0, import_react.createElement)(tag, attrs)),
+          ...Array.isArray(children) ? children : [children]
+        ]
+      );
+    }
+  );
+
+  // node_modules/lucide-react/dist/esm/createLucideIcon.js
+  var createLucideIcon = (iconName, iconNode) => {
+    const Component = (0, import_react2.forwardRef)(
+      (_a, ref) => {
+        var _b = _a, { className } = _b, props = __objRest(_b, ["className"]);
+        return (0, import_react2.createElement)(Icon, __spreadValues({
+          ref,
+          iconNode,
+          className: mergeClasses(
+            `lucide-${toKebabCase(toPascalCase(iconName))}`,
+            `lucide-${iconName}`,
+            className
+          )
+        }, props));
+      }
+    );
+    Component.displayName = toPascalCase(iconName);
+    return Component;
+  };
+
+  // node_modules/lucide-react/dist/esm/icons/activity.js
+  var __iconNode = [
+    [
+      "path",
+      {
+        d: "M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2",
+        key: "169zse"
+      }
+    ]
+  ];
+  var Activity = createLucideIcon("activity", __iconNode);
+
+  // node_modules/lucide-react/dist/esm/icons/award.js
+  var __iconNode2 = [
+    [
+      "path",
+      {
+        d: "m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526",
+        key: "1yiouv"
+      }
+    ],
+    ["circle", { cx: "12", cy: "8", r: "6", key: "1vp47v" }]
+  ];
+  var Award = createLucideIcon("award", __iconNode2);
+
+  // node_modules/lucide-react/dist/esm/icons/bell.js
+  var __iconNode3 = [
+    ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
+    [
+      "path",
+      {
+        d: "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
+        key: "11g9vi"
+      }
+    ]
+  ];
+  var Bell = createLucideIcon("bell", __iconNode3);
+
+  // node_modules/lucide-react/dist/esm/icons/building.js
+  var __iconNode4 = [
+    ["rect", { width: "16", height: "20", x: "4", y: "2", rx: "2", ry: "2", key: "76otgf" }],
+    ["path", { d: "M9 22v-4h6v4", key: "r93iot" }],
+    ["path", { d: "M8 6h.01", key: "1dz90k" }],
+    ["path", { d: "M16 6h.01", key: "1x0f13" }],
+    ["path", { d: "M12 6h.01", key: "1vi96p" }],
+    ["path", { d: "M12 10h.01", key: "1nrarc" }],
+    ["path", { d: "M12 14h.01", key: "1etili" }],
+    ["path", { d: "M16 10h.01", key: "1m94wz" }],
+    ["path", { d: "M16 14h.01", key: "1gbofw" }],
+    ["path", { d: "M8 10h.01", key: "19clt8" }],
+    ["path", { d: "M8 14h.01", key: "6423bh" }]
+  ];
+  var Building = createLucideIcon("building", __iconNode4);
+
+  // node_modules/lucide-react/dist/esm/icons/check.js
+  var __iconNode5 = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
+  var Check = createLucideIcon("check", __iconNode5);
+
+  // node_modules/lucide-react/dist/esm/icons/circle-check-big.js
+  var __iconNode6 = [
+    ["path", { d: "M21.801 10A10 10 0 1 1 17 3.335", key: "yps3ct" }],
+    ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
+  ];
+  var CircleCheckBig = createLucideIcon("circle-check-big", __iconNode6);
+
+  // node_modules/lucide-react/dist/esm/icons/circle-x.js
+  var __iconNode7 = [
+    ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+    ["path", { d: "m15 9-6 6", key: "1uzhvr" }],
+    ["path", { d: "m9 9 6 6", key: "z0biqf" }]
+  ];
+  var CircleX = createLucideIcon("circle-x", __iconNode7);
+
+  // node_modules/lucide-react/dist/esm/icons/database.js
+  var __iconNode8 = [
+    ["ellipse", { cx: "12", cy: "5", rx: "9", ry: "3", key: "msslwz" }],
+    ["path", { d: "M3 5V19A9 3 0 0 0 21 19V5", key: "1wlel7" }],
+    ["path", { d: "M3 12A9 3 0 0 0 21 12", key: "mv7ke4" }]
+  ];
+  var Database = createLucideIcon("database", __iconNode8);
+
+  // node_modules/lucide-react/dist/esm/icons/droplet.js
+  var __iconNode9 = [
+    [
+      "path",
+      {
+        d: "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z",
+        key: "c7niix"
+      }
+    ]
+  ];
+  var Droplet = createLucideIcon("droplet", __iconNode9);
+
+  // node_modules/lucide-react/dist/esm/icons/funnel.js
+  var __iconNode10 = [
+    [
+      "path",
+      {
+        d: "M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z",
+        key: "sc7q7i"
+      }
+    ]
+  ];
+  var Funnel = createLucideIcon("funnel", __iconNode10);
+
+  // node_modules/lucide-react/dist/esm/icons/heart.js
+  var __iconNode11 = [
+    [
+      "path",
+      {
+        d: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z",
+        key: "c3ymky"
+      }
+    ]
+  ];
+  var Heart = createLucideIcon("heart", __iconNode11);
+
+  // node_modules/lucide-react/dist/esm/icons/info.js
+  var __iconNode12 = [
+    ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+    ["path", { d: "M12 16v-4", key: "1dtifu" }],
+    ["path", { d: "M12 8h.01", key: "e9boi3" }]
+  ];
+  var Info = createLucideIcon("info", __iconNode12);
+
+  // node_modules/lucide-react/dist/esm/icons/lock.js
+  var __iconNode13 = [
+    ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
+    ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
+  ];
+  var Lock = createLucideIcon("lock", __iconNode13);
+
+  // node_modules/lucide-react/dist/esm/icons/log-out.js
+  var __iconNode14 = [
+    ["path", { d: "m16 17 5-5-5-5", key: "1bji2h" }],
+    ["path", { d: "M21 12H9", key: "dn1m92" }],
+    ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }]
+  ];
+  var LogOut = createLucideIcon("log-out", __iconNode14);
+
+  // node_modules/lucide-react/dist/esm/icons/map-pin.js
+  var __iconNode15 = [
+    [
+      "path",
+      {
+        d: "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",
+        key: "1r0f0z"
+      }
+    ],
+    ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }]
+  ];
+  var MapPin = createLucideIcon("map-pin", __iconNode15);
+
+  // node_modules/lucide-react/dist/esm/icons/phone.js
+  var __iconNode16 = [
+    [
+      "path",
+      {
+        d: "M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384",
+        key: "9njp5v"
+      }
+    ]
+  ];
+  var Phone = createLucideIcon("phone", __iconNode16);
+
+  // node_modules/lucide-react/dist/esm/icons/plus.js
+  var __iconNode17 = [
+    ["path", { d: "M5 12h14", key: "1ays0h" }],
+    ["path", { d: "M12 5v14", key: "s699le" }]
+  ];
+  var Plus = createLucideIcon("plus", __iconNode17);
+
+  // node_modules/lucide-react/dist/esm/icons/search.js
+  var __iconNode18 = [
+    ["path", { d: "m21 21-4.34-4.34", key: "14j7rj" }],
+    ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
+  ];
+  var Search = createLucideIcon("search", __iconNode18);
+
+  // node_modules/lucide-react/dist/esm/icons/shield-alert.js
+  var __iconNode19 = [
+    [
+      "path",
+      {
+        d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+        key: "oel41y"
+      }
+    ],
+    ["path", { d: "M12 8v4", key: "1got3b" }],
+    ["path", { d: "M12 16h.01", key: "1drbdi" }]
+  ];
+  var ShieldAlert = createLucideIcon("shield-alert", __iconNode19);
+
+  // node_modules/lucide-react/dist/esm/icons/shield-check.js
+  var __iconNode20 = [
+    [
+      "path",
+      {
+        d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+        key: "oel41y"
+      }
+    ],
+    ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
+  ];
+  var ShieldCheck = createLucideIcon("shield-check", __iconNode20);
+
+  // node_modules/lucide-react/dist/esm/icons/sparkles.js
+  var __iconNode21 = [
+    [
+      "path",
+      {
+        d: "M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z",
+        key: "4pj2yx"
+      }
+    ],
+    ["path", { d: "M20 3v4", key: "1olli1" }],
+    ["path", { d: "M22 5h-4", key: "1gvqau" }],
+    ["path", { d: "M4 17v2", key: "vumght" }],
+    ["path", { d: "M5 18H3", key: "zchphs" }]
+  ];
+  var Sparkles = createLucideIcon("sparkles", __iconNode21);
+
+  // node_modules/lucide-react/dist/esm/icons/triangle-alert.js
+  var __iconNode22 = [
+    [
+      "path",
+      {
+        d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3",
+        key: "wmoenq"
+      }
+    ],
+    ["path", { d: "M12 9v4", key: "juzpu7" }],
+    ["path", { d: "M12 17h.01", key: "p32p05" }]
+  ];
+  var TriangleAlert = createLucideIcon("triangle-alert", __iconNode22);
+
+  // node_modules/lucide-react/dist/esm/icons/user-check.js
+  var __iconNode23 = [
+    ["path", { d: "m16 11 2 2 4-4", key: "9rsbq5" }],
+    ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
+    ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
+  ];
+  var UserCheck = createLucideIcon("user-check", __iconNode23);
+
+  // node_modules/lucide-react/dist/esm/icons/zap.js
+  var __iconNode24 = [
+    [
+      "path",
+      {
+        d: "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
+        key: "1xq2db"
+      }
+    ]
+  ];
+  var Zap = createLucideIcon("zap", __iconNode24);
+
+  // <stdin>
+  var BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+  var COMPATIBILITY_MAP = {
+    "A+": ["A+", "A-", "O+", "O-"],
+    "A-": ["A-", "O-"],
+    "B+": ["B+", "B-", "O+", "O-"],
+    "B-": ["B-", "O-"],
+    "AB+": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"],
+    "AB-": ["A-", "B-", "AB-", "O-"],
+    "O+": ["O+", "O-"],
+    "O-": ["O-"]
+  };
+  var INITIAL_USERS = [
+    { id: "u1", name: "Dr. Sarah Jenkins", email: "admin@lifelink.org", role: "admin", phone: "+1 555-0192", city: "Metro City" },
+    { id: "u2", name: "Alexander Wright", email: "alex@example.com", role: "donor", phone: "+1 555-0144", city: "Metro City" },
+    { id: "u3", name: "Elena Rostova", email: "elena@example.com", role: "donor", phone: "+1 555-0188", city: "Springfield" },
+    { id: "u4", name: "Michael Chen", email: "michael@example.com", role: "recipient", phone: "+1 555-0177", city: "Metro City" },
+    { id: "u5", name: "Samantha Carter", email: "sam@example.com", role: "donor", phone: "+1 555-0122", city: "Metro City" }
+  ];
+  var INITIAL_DONORS = [
+    {
+      id: "d1",
+      userId: "u2",
+      name: "Alexander Wright",
+      bloodGroup: "O-",
+      age: 29,
+      gender: "Male",
+      city: "Metro City",
+      state: "State Central",
+      phone: "+1 555-0144",
+      isAvailable: true,
+      isVerified: true,
+      lastDonationDate: "2024-01-15",
+      totalDonations: 6,
+      rating: 4.9
+    },
+    {
+      id: "d2",
+      userId: "u3",
+      name: "Elena Rostova",
+      bloodGroup: "A+",
+      age: 34,
+      gender: "Female",
+      city: "Springfield",
+      state: "State East",
+      phone: "+1 555-0188",
+      isAvailable: true,
+      isVerified: true,
+      lastDonationDate: "2023-11-20",
+      totalDonations: 4,
+      rating: 4.8
+    },
+    {
+      id: "d3",
+      userId: "u5",
+      name: "Samantha Carter",
+      bloodGroup: "B+",
+      age: 26,
+      gender: "Female",
+      city: "Metro City",
+      state: "State Central",
+      phone: "+1 555-0122",
+      isAvailable: true,
+      isVerified: false,
+      lastDonationDate: "2024-03-01",
+      totalDonations: 2,
+      rating: 4.7
+    }
+  ];
+  var INITIAL_REQUESTS = [
+    {
+      id: "req-101",
+      patientName: "David Miller",
+      recipientId: "u4",
+      bloodGroup: "A+",
+      units: 2,
+      hospitalName: "St. Jude Memorial Hospital",
+      hospitalAddress: "742 Evergreen Terrace, Bay District",
+      city: "Metro City",
+      requiredDate: "2024-05-20",
+      requiredTime: "14:00",
+      emergencyLevel: "Critical",
+      contactNumber: "+1 555-0177",
+      additionalInfo: "Emergency surgery scheduled. Urgent requirement.",
+      status: "Pending",
+      createdAt: "2024-05-18 09:30 AM",
+      assignedDonorId: null
+    },
+    {
+      id: "req-102",
+      patientName: "Grace Hopper",
+      recipientId: "u4",
+      bloodGroup: "O-",
+      units: 1,
+      hospitalName: "City General Hospital",
+      hospitalAddress: "100 Medical Center Blvd",
+      city: "Metro City",
+      requiredDate: "2024-05-22",
+      requiredTime: "10:00",
+      emergencyLevel: "Urgent",
+      contactNumber: "+1 555-0177",
+      additionalInfo: "Patient undergoing chemotherapy transfusion.",
+      status: "Accepted",
+      createdAt: "2024-05-17 14:15 PM",
+      assignedDonorId: "d1"
+    }
+  ];
+  var INITIAL_INVENTORY = [
+    { id: "inv-1", bloodGroup: "A+", units: 14, bankName: "Metro Central Blood Bank", city: "Metro City", expiryDate: "2024-06-15", status: "Optimal" },
+    { id: "inv-2", bloodGroup: "A-", units: 4, bankName: "Metro Central Blood Bank", city: "Metro City", expiryDate: "2024-05-30", status: "Low" },
+    { id: "inv-3", bloodGroup: "B+", units: 18, bankName: "Metro Central Blood Bank", city: "Metro City", expiryDate: "2024-06-20", status: "Optimal" },
+    { id: "inv-4", bloodGroup: "B-", units: 3, bankName: "St. Jude Regional Storage", city: "Springfield", expiryDate: "2024-05-25", status: "Low" },
+    { id: "inv-5", bloodGroup: "AB+", units: 8, bankName: "Metro Central Blood Bank", city: "Metro City", expiryDate: "2024-06-10", status: "Optimal" },
+    { id: "inv-6", bloodGroup: "AB-", units: 2, bankName: "St. Jude Regional Storage", city: "Springfield", expiryDate: "2024-05-22", status: "Critical" },
+    { id: "inv-7", bloodGroup: "O+", units: 25, bankName: "Metro Central Blood Bank", city: "Metro City", expiryDate: "2024-06-28", status: "Optimal" },
+    { id: "inv-8", bloodGroup: "O-", units: 3, bankName: "Metro Central Blood Bank", city: "Metro City", expiryDate: "2024-05-24", status: "Low" }
+  ];
+  var INITIAL_DONATION_HISTORY = [
+    { id: "dh-1", donorId: "d1", donorName: "Alexander Wright", recipientName: "Grace Hopper", bloodGroup: "O-", units: 1, date: "2024-02-10", hospital: "City General Hospital", status: "Completed" },
+    { id: "dh-2", donorId: "d2", donorName: "Elena Rostova", recipientName: "Robert Langdon", bloodGroup: "A+", units: 1, date: "2023-11-20", hospital: "Springfield Community Health", status: "Completed" }
+  ];
+  var INITIAL_NOTIFICATIONS = [
+    { id: "n1", title: "Emergency Alert", message: "Critical request for O- blood at City General Hospital.", time: "10 mins ago", type: "urgent", read: false },
+    { id: "n2", title: "Donation Accepted", message: "Donor Alexander Wright accepted request #req-102.", time: "1 hour ago", type: "info", read: false },
+    { id: "n3", title: "Low Inventory Warning", message: "AB- stock is below critical threshold (2 units).", time: "3 hours ago", type: "warning", read: true }
+  ];
+  var DATABASE_SCHEMA_SQL = `-- LifeLink Database Schema Architecture (PostgreSQL / Supabase RLS)
+
+CREATE TABLE users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  full_name TEXT NOT NULL,
+  email TEXT UNIQUE NOT NULL,
+  phone TEXT NOT NULL,
+  role VARCHAR(20) CHECK (role IN ('donor', 'recipient', 'admin')),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE donor_profiles (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  blood_group VARCHAR(5) NOT NULL,
+  age INT NOT NULL,
+  gender VARCHAR(10),
+  city TEXT NOT NULL,
+  state TEXT NOT NULL,
+  is_available BOOLEAN DEFAULT true,
+  is_verified BOOLEAN DEFAULT false,
+  last_donation_date DATE,
+  total_donations INT DEFAULT 0
+);
+
+CREATE TABLE blood_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  recipient_id UUID REFERENCES users(id),
+  patient_name TEXT NOT NULL,
+  blood_group VARCHAR(5) NOT NULL,
+  units INT DEFAULT 1,
+  hospital_name TEXT NOT NULL,
+  hospital_address TEXT NOT NULL,
+  city TEXT NOT NULL,
+  required_date DATE NOT NULL,
+  emergency_level VARCHAR(20) CHECK (emergency_level IN ('Normal', 'Urgent', 'Critical')),
+  status VARCHAR(20) DEFAULT 'Pending',
+  assigned_donor_id UUID REFERENCES donor_profiles(id),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE TABLE blood_inventory (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  blood_group VARCHAR(5) NOT NULL,
+  units INT DEFAULT 0,
+  bank_name TEXT NOT NULL,
+  city TEXT NOT NULL,
+  expiry_date DATE NOT NULL
+);`;
+  function App() {
+    const [activeTab, setActiveTab] = (0, import_react3.useState)("home");
+    const [currentUser, setCurrentUser] = (0, import_react3.useState)(null);
+    const [authModalOpen, setAuthModalOpen] = (0, import_react3.useState)(false);
+    const [authMode, setAuthMode] = (0, import_react3.useState)("login");
+    const [authRole, setAuthRole] = (0, import_react3.useState)("donor");
+    const [donors, setDonors] = (0, import_react3.useState)(INITIAL_DONORS);
+    const [requests, setRequests] = (0, import_react3.useState)(INITIAL_REQUESTS);
+    const [inventory, setInventory] = (0, import_react3.useState)(INITIAL_INVENTORY);
+    const [donationHistory, setDonationHistory] = (0, import_react3.useState)(INITIAL_DONATION_HISTORY);
+    const [notifications, setNotifications] = (0, import_react3.useState)(INITIAL_NOTIFICATIONS);
+    const [toasts, setToasts] = (0, import_react3.useState)([]);
+    const [sqlModalOpen, setSqlModalOpen] = (0, import_react3.useState)(false);
+    const [createRequestModalOpen, setCreateRequestModalOpen] = (0, import_react3.useState)(false);
+    const [authForm, setAuthForm] = (0, import_react3.useState)({
+      name: "",
+      email: "",
+      phone: "",
+      password: "",
+      confirmPassword: "",
+      age: 25,
+      gender: "Male",
+      city: "Metro City",
+      state: "State Central",
+      bloodGroup: "O+"
+    });
+    const [otpStep, setOtpStep] = (0, import_react3.useState)(false);
+    const [otpCode, setOtpCode] = (0, import_react3.useState)(["", "", "", ""]);
+    const showToast = (title, message, type = "info") => {
+      const id = Date.now();
+      setToasts((prev) => [...prev, { id, title, message, type }]);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 4500);
+    };
+    const handleDemoSwitch = (role) => {
+      if (role === "visitor") {
+        setCurrentUser(null);
+        setActiveTab("home");
+        showToast("Session Updated", "Browsing as Guest Visitor");
+        return;
+      }
+      const foundUser = INITIAL_USERS.find((u) => u.role === role);
+      if (foundUser) {
+        setCurrentUser(foundUser);
+        if (role === "donor")
+          setActiveTab("donor-dash");
+        else if (role === "recipient")
+          setActiveTab("recipient-dash");
+        else if (role === "admin")
+          setActiveTab("admin-dash");
+        showToast("Logged In", `Switched role to ${role.toUpperCase()} (${foundUser.name})`, "success");
+      }
+    };
+    const toggleDonorAvailability = () => {
+      if (!currentUser || currentUser.role !== "donor")
+        return;
+      setDonors(
+        (prev) => prev.map((d) => {
+          if (d.userId === currentUser.id) {
+            const newStatus = !d.isAvailable;
+            showToast(
+              "Availability Updated",
+              `Status changed to ${newStatus ? "AVAILABLE" : "UNAVAILABLE"}`,
+              newStatus ? "success" : "warning"
+            );
+            return __spreadProps(__spreadValues({}, d), { isAvailable: newStatus });
+          }
+          return d;
+        })
+      );
+    };
+    const currentDonorProfile = (0, import_react3.useMemo)(() => {
+      if (!currentUser || currentUser.role !== "donor")
+        return null;
+      return donors.find((d) => d.userId === currentUser.id) || donors[0];
+    }, [currentUser, donors]);
+    const handleAuthSubmit = (e) => {
+      e.preventDefault();
+      if (authMode === "login") {
+        const user = INITIAL_USERS.find((u) => u.email.toLowerCase() === authForm.email.toLowerCase()) || {
+          id: "u-new",
+          name: authForm.email.split("@")[0] || "Authenticated User",
+          email: authForm.email,
+          role: authRole,
+          city: "Metro City"
+        };
+        setCurrentUser(user);
+        setAuthModalOpen(false);
+        showToast("Welcome Back!", `Signed in as ${user.name}`, "success");
+        if (user.role === "donor")
+          setActiveTab("donor-dash");
+        else if (user.role === "recipient")
+          setActiveTab("recipient-dash");
+        else if (user.role === "admin")
+          setActiveTab("admin-dash");
+      } else {
+        if (authForm.password !== authForm.confirmPassword) {
+          showToast("Error", "Passwords do not match", "urgent");
+          return;
+        }
+        setOtpStep(true);
+      }
+    };
+    const handleVerifyOtp = () => {
+      const code = otpCode.join("");
+      if (code.length < 4) {
+        showToast("Verification Required", "Please enter complete 4-digit demo OTP", "warning");
+        return;
+      }
+      const newUserId = `u-${Date.now()}`;
+      const newUser = {
+        id: newUserId,
+        name: authForm.name || "New Member",
+        email: authForm.email,
+        phone: authForm.phone,
+        role: authRole,
+        city: authForm.city
+      };
+      if (authRole === "donor") {
+        const newDonor = {
+          id: `d-${Date.now()}`,
+          userId: newUserId,
+          name: authForm.name,
+          bloodGroup: authForm.bloodGroup,
+          age: Number(authForm.age) || 25,
+          gender: authForm.gender,
+          city: authForm.city,
+          state: authForm.state,
+          phone: authForm.phone,
+          isAvailable: true,
+          isVerified: false,
+          lastDonationDate: "Never",
+          totalDonations: 0,
+          rating: 5
+        };
+        setDonors((prev) => [newDonor, ...prev]);
+      }
+      setCurrentUser(newUser);
+      setOtpStep(false);
+      setAuthModalOpen(false);
+      showToast("Registration Complete", "Account verified successfully!", "success");
+      if (authRole === "donor")
+        setActiveTab("donor-dash");
+      else
+        setActiveTab("recipient-dash");
+    };
+    const handleAcceptRequest = (reqId) => {
+      setRequests(
+        (prev) => prev.map((r) => {
+          if (r.id === reqId) {
+            return __spreadProps(__spreadValues({}, r), { status: "Accepted", assignedDonorId: (currentDonorProfile == null ? void 0 : currentDonorProfile.id) || "d1" });
+          }
+          return r;
+        })
+      );
+      showToast("Request Accepted", "The requester has been notified with your contact details.", "success");
+      setNotifications((prev) => [
+        {
+          id: `n-${Date.now()}`,
+          title: "Request Accepted",
+          message: `${(currentDonorProfile == null ? void 0 : currentDonorProfile.name) || "A donor"} accepted blood request #${reqId}.`,
+          time: "Just now",
+          type: "info",
+          read: false
+        },
+        ...prev
+      ]);
+    };
+    const handleCreateRequest = (newReq) => {
+      const created = __spreadValues({
+        id: `req-${Math.floor(100 + Math.random() * 900)}`,
+        recipientId: (currentUser == null ? void 0 : currentUser.id) || "u4",
+        status: "Pending",
+        createdAt: "Just now",
+        assignedDonorId: null
+      }, newReq);
+      setRequests((prev) => [created, ...prev]);
+      setCreateRequestModalOpen(false);
+      showToast("Request Broadcasted", "Smart Matching engine is locating compatible donors nearby.", "success");
+      setNotifications((prev) => [
+        {
+          id: `n-${Date.now()}`,
+          title: `${created.emergencyLevel} Blood Request`,
+          message: `${created.units} Unit(s) of ${created.bloodGroup} needed at ${created.hospitalName}.`,
+          time: "Just now",
+          type: created.emergencyLevel === "Critical" ? "urgent" : "warning",
+          read: false
+        },
+        ...prev
+      ]);
+    };
+    return /* @__PURE__ */ import_react3.default.createElement("div", { className: "min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col selection:bg-rose-500 selection:text-white" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "fixed top-20 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none" }, toasts.map((toast) => /* @__PURE__ */ import_react3.default.createElement(
+      "div",
+      {
+        key: toast.id,
+        className: `pointer-events-auto flex items-start p-4 rounded-xl shadow-xl border backdrop-blur-md transition-all duration-300 animate-slide-in ${toast.type === "urgent" ? "bg-rose-950/90 border-rose-700 text-rose-100" : toast.type === "success" ? "bg-emerald-900/90 border-emerald-600 text-emerald-100" : toast.type === "warning" ? "bg-amber-900/90 border-amber-600 text-amber-100" : "bg-slate-900/90 border-slate-700 text-slate-100"}`
+      },
+      toast.type === "urgent" ? /* @__PURE__ */ import_react3.default.createElement(TriangleAlert, { className: "w-5 h-5 text-rose-400 mr-3 shrink-0 mt-0.5 animate-pulse" }) : toast.type === "success" ? /* @__PURE__ */ import_react3.default.createElement(CircleCheckBig, { className: "w-5 h-5 text-emerald-400 mr-3 shrink-0 mt-0.5" }) : /* @__PURE__ */ import_react3.default.createElement(Info, { className: "w-5 h-5 text-sky-400 mr-3 shrink-0 mt-0.5" }),
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex-1" }, /* @__PURE__ */ import_react3.default.createElement("h4", { className: "font-semibold text-sm leading-tight" }, toast.title), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-xs text-slate-300 mt-1" }, toast.message))
+    ))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-slate-900 text-slate-300 text-xs px-4 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-2" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "inline-flex items-center px-2 py-0.5 rounded bg-rose-950 text-rose-400 font-mono text-[10px] uppercase font-bold border border-rose-800" }, "Demo Mode Active"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-slate-400 hidden sm:inline" }, "Quickly simulate system roles:")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-1 sm:space-x-2" }, /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => handleDemoSwitch("visitor"),
+        className: `px-2.5 py-1 rounded-lg transition text-xs font-medium ${!currentUser ? "bg-rose-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`
+      },
+      "Visitor"
+    ), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => handleDemoSwitch("donor"),
+        className: `px-2.5 py-1 rounded-lg transition text-xs font-medium ${(currentUser == null ? void 0 : currentUser.role) === "donor" ? "bg-rose-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`
+      },
+      "Donor (Alex)"
+    ), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => handleDemoSwitch("recipient"),
+        className: `px-2.5 py-1 rounded-lg transition text-xs font-medium ${(currentUser == null ? void 0 : currentUser.role) === "recipient" ? "bg-rose-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`
+      },
+      "Recipient (Michael)"
+    ), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => handleDemoSwitch("admin"),
+        className: `px-2.5 py-1 rounded-lg transition text-xs font-medium ${(currentUser == null ? void 0 : currentUser.role) === "admin" ? "bg-rose-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`
+      },
+      "Admin Dashboard"
+    ))), /* @__PURE__ */ import_react3.default.createElement("header", { className: "sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between" }, /* @__PURE__ */ import_react3.default.createElement(
+      "div",
+      {
+        onClick: () => setActiveTab("home"),
+        className: "flex items-center space-x-2.5 cursor-pointer group"
+      },
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-red-700 flex items-center justify-center shadow-lg shadow-rose-500/20 group-hover:scale-105 transition-transform" }, /* @__PURE__ */ import_react3.default.createElement(Droplet, { className: "w-6 h-6 text-white fill-white" })),
+      /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-xl font-bold bg-gradient-to-r from-rose-600 to-red-700 bg-clip-text text-transparent" }, "LifeLink"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "hidden md:inline-block ml-2 text-[10px] font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200" }, "SMART BLOOD NETWORK"))
+    ), /* @__PURE__ */ import_react3.default.createElement("nav", { className: "hidden md:flex items-center space-x-1" }, /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => setActiveTab("home"),
+        className: `px-3.5 py-2 rounded-lg text-sm font-medium transition ${activeTab === "home" ? "text-rose-600 bg-rose-50" : "text-slate-600 hover:text-rose-600 hover:bg-slate-50"}`
+      },
+      "Home"
+    ), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => setActiveTab("find-blood"),
+        className: `px-3.5 py-2 rounded-lg text-sm font-medium transition ${activeTab === "find-blood" ? "text-rose-600 bg-rose-50" : "text-slate-600 hover:text-rose-600 hover:bg-slate-50"}`
+      },
+      "Find Donors & Banks"
+    ), (currentUser == null ? void 0 : currentUser.role) === "donor" && /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => setActiveTab("donor-dash"),
+        className: `px-3.5 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-1.5 ${activeTab === "donor-dash" ? "text-rose-600 bg-rose-50 font-semibold" : "text-slate-600 hover:text-rose-600"}`
+      },
+      /* @__PURE__ */ import_react3.default.createElement(Activity, { className: "w-4 h-4 text-rose-500" }),
+      /* @__PURE__ */ import_react3.default.createElement("span", null, "Donor Hub")
+    ), (currentUser == null ? void 0 : currentUser.role) === "recipient" && /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => setActiveTab("recipient-dash"),
+        className: `px-3.5 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-1.5 ${activeTab === "recipient-dash" ? "text-rose-600 bg-rose-50 font-semibold" : "text-slate-600 hover:text-rose-600"}`
+      },
+      /* @__PURE__ */ import_react3.default.createElement(Heart, { className: "w-4 h-4 text-rose-500" }),
+      /* @__PURE__ */ import_react3.default.createElement("span", null, "Recipient Hub")
+    ), (currentUser == null ? void 0 : currentUser.role) === "admin" && /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => setActiveTab("admin-dash"),
+        className: `px-3.5 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-1.5 ${activeTab === "admin-dash" ? "text-rose-600 bg-rose-50 font-semibold" : "text-slate-600 hover:text-rose-600"}`
+      },
+      /* @__PURE__ */ import_react3.default.createElement(ShieldCheck, { className: "w-4 h-4 text-rose-500" }),
+      /* @__PURE__ */ import_react3.default.createElement("span", null, "Admin Console")
+    )), /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-3" }, currentUser ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-3" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-right hidden sm:block" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-xs font-semibold text-slate-800" }, currentUser.name), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-[10px] uppercase font-bold tracking-wider text-rose-600" }, currentUser.role)), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => {
+          setCurrentUser(null);
+          setActiveTab("home");
+          showToast("Logged Out", "Successfully signed out.");
+        },
+        className: "p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition",
+        title: "Logout"
+      },
+      /* @__PURE__ */ import_react3.default.createElement(LogOut, { className: "w-5 h-5" })
+    )) : /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-2" }, /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => {
+          setAuthMode("login");
+          setAuthModalOpen(true);
+        },
+        className: "px-4 py-2 text-sm font-semibold text-slate-700 hover:text-rose-600 transition"
+      },
+      "Sign In"
+    ), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => {
+          setAuthMode("register");
+          setAuthModalOpen(true);
+        },
+        className: "px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-lg shadow-rose-600/25 transition"
+      },
+      "Register"
+    ))))), /* @__PURE__ */ import_react3.default.createElement("main", { className: "flex-1" }, activeTab === "home" && /* @__PURE__ */ import_react3.default.createElement(
+      HomeView,
+      {
+        donors,
+        requests,
+        inventory,
+        onFindBloodClick: () => setActiveTab("find-blood"),
+        onBecomeDonorClick: () => {
+          if ((currentUser == null ? void 0 : currentUser.role) === "donor")
+            setActiveTab("donor-dash");
+          else {
+            setAuthRole("donor");
+            setAuthMode("register");
+            setAuthModalOpen(true);
+          }
+        }
+      }
+    ), activeTab === "find-blood" && /* @__PURE__ */ import_react3.default.createElement(
+      FindBloodView,
+      {
+        donors,
+        inventory,
+        onRequestClick: () => {
+          if (!currentUser) {
+            setAuthMode("login");
+            setAuthModalOpen(true);
+            showToast("Authentication Required", "Please sign in to post a blood request", "warning");
+          } else {
+            setActiveTab("recipient-dash");
+            setCreateRequestModalOpen(true);
+          }
+        }
+      }
+    ), activeTab === "donor-dash" && /* @__PURE__ */ import_react3.default.createElement(
+      DonorDashboardView,
+      {
+        currentUser,
+        donorProfile: currentDonorProfile,
+        onToggleAvailability: toggleDonorAvailability,
+        requests,
+        donationHistory,
+        onAcceptRequest: handleAcceptRequest
+      }
+    ), activeTab === "recipient-dash" && /* @__PURE__ */ import_react3.default.createElement(
+      RecipientDashboardView,
+      {
+        currentUser,
+        requests,
+        donors,
+        inventory,
+        createModalOpen: createRequestModalOpen,
+        setCreateModalOpen: setCreateRequestModalOpen,
+        onCreateRequest: handleCreateRequest
+      }
+    ), activeTab === "admin-dash" && /* @__PURE__ */ import_react3.default.createElement(
+      AdminDashboardView,
+      {
+        donors,
+        setDonors,
+        requests,
+        setRequests,
+        inventory,
+        setInventory,
+        notifications,
+        onOpenSqlSchema: () => setSqlModalOpen(true),
+        showToast
+      }
+    )), /* @__PURE__ */ import_react3.default.createElement("footer", { className: "bg-slate-900 text-slate-400 border-t border-slate-800 mt-12" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "grid grid-cols-1 md:grid-cols-4 gap-8" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "space-y-3" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-2" }, /* @__PURE__ */ import_react3.default.createElement(Droplet, { className: "w-6 h-6 text-rose-500 fill-rose-500" }), /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-xl font-bold text-white" }, "LifeLink")), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-xs text-slate-400 leading-relaxed" }, "Empowering communities with smart, automated blood donation matching and real-time bank inventory management.")), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h4", { className: "text-sm font-semibold text-white mb-3" }, "Quick Navigation"), /* @__PURE__ */ import_react3.default.createElement("ul", { className: "space-y-2 text-xs" }, /* @__PURE__ */ import_react3.default.createElement("li", null, /* @__PURE__ */ import_react3.default.createElement("button", { onClick: () => setActiveTab("home"), className: "hover:text-rose-400" }, "Home")), /* @__PURE__ */ import_react3.default.createElement("li", null, /* @__PURE__ */ import_react3.default.createElement("button", { onClick: () => setActiveTab("find-blood"), className: "hover:text-rose-400" }, "Find Compatible Donors")), /* @__PURE__ */ import_react3.default.createElement("li", null, /* @__PURE__ */ import_react3.default.createElement("button", { onClick: () => setActiveTab("find-blood"), className: "hover:text-rose-400" }, "Blood Bank Stock Search")))), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h4", { className: "text-sm font-semibold text-white mb-3" }, "Medical Disclaimer"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-xs text-slate-400 leading-relaxed" }, "Blood compatibility matching in this platform serves as an initial locator reference. Final cross-matching must be performed by certified medical staff.")), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h4", { className: "text-sm font-semibold text-white mb-3" }, "Emergency Contact"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-2 text-xs text-rose-400 font-semibold mb-2" }, /* @__PURE__ */ import_react3.default.createElement(Phone, { className: "w-4 h-4" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "24/7 Helpline: 1-800-LIFELINK")), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-[11px] text-slate-500" }, "Supported by Global Red Cross Standards"))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "border-t border-slate-800 mt-8 pt-6 flex flex-wrap items-center justify-between text-xs text-slate-500" }, /* @__PURE__ */ import_react3.default.createElement("p", null, "\xA9 ", (/* @__PURE__ */ new Date()).getFullYear(), " LifeLink Network. All rights reserved."), /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex space-x-4" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "Privacy Policy"), /* @__PURE__ */ import_react3.default.createElement("span", null, "Terms of Service"), /* @__PURE__ */ import_react3.default.createElement("button", { onClick: () => setSqlModalOpen(true), className: "text-rose-400 hover:underline flex items-center gap-1" }, /* @__PURE__ */ import_react3.default.createElement(Database, { className: "w-3 h-3" }), " System Architecture SQL"))))), authModalOpen && /* @__PURE__ */ import_react3.default.createElement(
+      AuthModal,
+      {
+        mode: authMode,
+        setMode: setAuthMode,
+        role: authRole,
+        setRole: setAuthRole,
+        onClose: () => {
+          setAuthModalOpen(false);
+          setOtpStep(false);
+        },
+        authForm,
+        setAuthForm,
+        handleSubmit: handleAuthSubmit,
+        otpStep,
+        otpCode,
+        setOtpCode,
+        handleVerifyOtp
+      }
+    ), sqlModalOpen && /* @__PURE__ */ import_react3.default.createElement("div", { className: "fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-slate-900 border border-slate-800 text-slate-200 rounded-2xl max-w-3xl w-full p-6 shadow-2xl relative max-h-[85vh] flex flex-col" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center justify-between border-b border-slate-800 pb-4 mb-4" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-2" }, /* @__PURE__ */ import_react3.default.createElement(Database, { className: "w-6 h-6 text-rose-500" }), /* @__PURE__ */ import_react3.default.createElement("h3", { className: "text-lg font-bold text-white" }, "LifeLink Database Architecture (PostgreSQL Schema)")), /* @__PURE__ */ import_react3.default.createElement("button", { onClick: () => setSqlModalOpen(false), className: "text-slate-400 hover:text-white p-1" }, /* @__PURE__ */ import_react3.default.createElement(CircleX, { className: "w-6 h-6" }))), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-xs text-slate-400 mb-3" }, "Relational structure configured for Supabase RLS policies and scalable real-time blood dispatcher triggers."), /* @__PURE__ */ import_react3.default.createElement("pre", { className: "bg-slate-950 p-4 rounded-xl text-emerald-400 font-mono text-xs overflow-x-auto flex-1 border border-slate-800" }, DATABASE_SCHEMA_SQL), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mt-4 text-right" }, /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => setSqlModalOpen(false),
+        className: "px-4 py-2 bg-rose-600 text-white font-medium rounded-xl text-xs hover:bg-rose-700 transition"
+      },
+      "Close Schema Drawer"
+    )))));
+  }
+  function HomeView({ donors, requests, inventory, onFindBloodClick, onBecomeDonorClick }) {
+    const [selectedRecipientGroup, setSelectedRecipientGroup] = (0, import_react3.useState)("A+");
+    const totalDonorsCount = donors.length + 1284;
+    const totalRequestsCount = requests.length + 940;
+    const totalCompletedDonations = 1120;
+    const totalAvailableUnits = inventory.reduce((acc, curr) => acc + curr.units, 0);
+    return /* @__PURE__ */ import_react3.default.createElement("div", { className: "space-y-16 pb-12" }, /* @__PURE__ */ import_react3.default.createElement("section", { className: "relative overflow-hidden bg-gradient-to-b from-rose-50 via-white to-slate-50 border-b border-rose-100/60 pt-16 pb-20" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-center max-w-3xl mx-auto space-y-6" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold animate-pulse" }, /* @__PURE__ */ import_react3.default.createElement(Sparkles, { className: "w-4 h-4 text-rose-600" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "Smart Emergency Dispatch Active")), /* @__PURE__ */ import_react3.default.createElement("h1", { className: "text-4xl sm:text-6xl font-black text-slate-900 tracking-tight leading-tight" }, "Every Drop Counts. ", /* @__PURE__ */ import_react3.default.createElement("br", null), /* @__PURE__ */ import_react3.default.createElement("span", { className: "bg-gradient-to-r from-rose-600 via-red-600 to-rose-700 bg-clip-text text-transparent" }, "Every Life Matters.")), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-lg text-slate-600 leading-relaxed" }, "Connect with verified blood donors instantaneously. Our intelligent matching system bridges critical delays between hospitals, donors, and patients."), /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex flex-col sm:flex-row items-center justify-center gap-4 pt-4" }, /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: onFindBloodClick,
+        className: "w-full sm:w-auto px-8 py-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-2xl shadow-xl shadow-rose-600/30 hover:scale-105 transition-all duration-200 flex items-center justify-center space-x-2"
+      },
+      /* @__PURE__ */ import_react3.default.createElement(Search, { className: "w-5 h-5" }),
+      /* @__PURE__ */ import_react3.default.createElement("span", null, "Find Blood Donors")
+    ), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: onBecomeDonorClick,
+        className: "w-full sm:w-auto px-8 py-4 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl shadow-lg hover:scale-105 transition-all duration-200 flex items-center justify-center space-x-2 border border-slate-700"
+      },
+      /* @__PURE__ */ import_react3.default.createElement(Droplet, { className: "w-5 h-5 text-rose-500 fill-rose-500" }),
+      /* @__PURE__ */ import_react3.default.createElement("span", null, "Become a Donor")
+    ))))), /* @__PURE__ */ import_react3.default.createElement("section", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "w-12 h-12 rounded-xl bg-rose-100 flex items-center justify-center text-rose-600 mb-4" }, /* @__PURE__ */ import_react3.default.createElement(UserCheck, { className: "w-6 h-6" })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-3xl font-black text-slate-900" }, totalDonorsCount), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-xs font-semibold text-slate-500 uppercase tracking-wider mt-1" }, "Registered Donors")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center text-amber-600 mb-4" }, /* @__PURE__ */ import_react3.default.createElement(Activity, { className: "w-6 h-6" })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-3xl font-black text-slate-900" }, totalRequestsCount), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-xs font-semibold text-slate-500 uppercase tracking-wider mt-1" }, "Blood Requests")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600 mb-4" }, /* @__PURE__ */ import_react3.default.createElement(Heart, { className: "w-6 h-6" })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-3xl font-black text-slate-900" }, totalCompletedDonations), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-xs font-semibold text-slate-500 uppercase tracking-wider mt-1" }, "Lives Saved")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "w-12 h-12 rounded-xl bg-sky-100 flex items-center justify-center text-sky-600 mb-4" }, /* @__PURE__ */ import_react3.default.createElement(Droplet, { className: "w-6 h-6" })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-3xl font-black text-slate-900" }, totalAvailableUnits), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-xs font-semibold text-slate-500 uppercase tracking-wider mt-1" }, "Available Bank Units")))), /* @__PURE__ */ import_react3.default.createElement("section", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-slate-900 rounded-3xl p-6 sm:p-10 text-white shadow-2xl relative overflow-hidden" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "relative z-10 max-w-3xl" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "inline-flex items-center space-x-2 px-3 py-1 rounded-md bg-rose-950 text-rose-400 text-xs font-mono mb-3" }, /* @__PURE__ */ import_react3.default.createElement(Zap, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "Smart ABO/Rh Matrix")), /* @__PURE__ */ import_react3.default.createElement("h2", { className: "text-2xl sm:text-3xl font-extrabold mb-3" }, "Interactive Compatibility Checker"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-slate-400 text-sm mb-6" }, "Select a recipient blood group to inspect compatible donor blood types in real-time."), /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex flex-wrap gap-2 mb-8" }, BLOOD_GROUPS.map((bg) => /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        key: bg,
+        onClick: () => setSelectedRecipientGroup(bg),
+        className: `px-4 py-2 rounded-xl font-bold text-sm transition-all ${selectedRecipientGroup === bg ? "bg-rose-600 text-white shadow-lg shadow-rose-600/50 scale-105" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`
+      },
+      bg
+    ))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-slate-950/80 rounded-2xl p-6 border border-slate-800 space-y-4" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center justify-between border-b border-slate-800 pb-3" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-xs text-slate-400" }, "Recipient Requires:"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-lg font-black text-rose-500" }, selectedRecipientGroup)), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-xs text-slate-400 block mb-2" }, "Can Receive Blood From:"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex flex-wrap gap-2" }, COMPATIBILITY_MAP[selectedRecipientGroup].map((match) => /* @__PURE__ */ import_react3.default.createElement(
+      "span",
+      {
+        key: match,
+        className: "px-3 py-1.5 bg-emerald-950 text-emerald-300 border border-emerald-800 rounded-lg font-mono font-bold text-xs flex items-center space-x-1"
+      },
+      /* @__PURE__ */ import_react3.default.createElement(Check, { className: "w-3.5 h-3.5" }),
+      /* @__PURE__ */ import_react3.default.createElement("span", null, match)
+    )))))))), /* @__PURE__ */ import_react3.default.createElement("section", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-center max-w-2xl mx-auto mb-12" }, /* @__PURE__ */ import_react3.default.createElement("h2", { className: "text-3xl font-extrabold text-slate-900" }, "How LifeLink Works"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-slate-500 text-sm mt-2" }, "Connecting life-savers and patients in 3 streamlined steps.")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-8" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 rounded-2xl border border-slate-200 text-center relative" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "w-14 h-14 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center font-black text-xl mx-auto mb-4 border border-rose-100" }, "1"), /* @__PURE__ */ import_react3.default.createElement("h3", { className: "text-lg font-bold text-slate-900 mb-2" }, "Submit Request"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-xs text-slate-500 leading-relaxed" }, "Recipients post requirements detailing location, emergency level, and required blood units.")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 rounded-2xl border border-slate-200 text-center relative" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "w-14 h-14 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center font-black text-xl mx-auto mb-4 border border-rose-100" }, "2"), /* @__PURE__ */ import_react3.default.createElement("h3", { className: "text-lg font-bold text-slate-900 mb-2" }, "Smart Donor Match"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-xs text-slate-500 leading-relaxed" }, "Our system immediately filters nearby available donors matching exact ABO/Rh medical compatibility rules.")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 rounded-2xl border border-slate-200 text-center relative" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "w-14 h-14 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center font-black text-xl mx-auto mb-4 border border-rose-100" }, "3"), /* @__PURE__ */ import_react3.default.createElement("h3", { className: "text-lg font-bold text-slate-900 mb-2" }, "Direct Contact & Transfusion"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-xs text-slate-500 leading-relaxed" }, "Donors accept the dispatch prompt, providing rapid response and saving critical lives.")))));
+  }
+  function FindBloodView({ donors, inventory, onRequestClick }) {
+    const [searchCity, setSearchCity] = (0, import_react3.useState)("");
+    const [searchBloodGroup, setSearchBloodGroup] = (0, import_react3.useState)("All");
+    const filteredDonors = (0, import_react3.useMemo)(() => {
+      return donors.filter((d) => {
+        const matchCity = searchCity === "" || d.city.toLowerCase().includes(searchCity.toLowerCase());
+        const matchBg = searchBloodGroup === "All" || d.bloodGroup === searchBloodGroup;
+        return d.isAvailable && matchCity && matchBg;
+      });
+    }, [donors, searchCity, searchBloodGroup]);
+    const filteredInventory = (0, import_react3.useMemo)(() => {
+      return inventory.filter((inv) => {
+        const matchCity = searchCity === "" || inv.city.toLowerCase().includes(searchCity.toLowerCase());
+        const matchBg = searchBloodGroup === "All" || inv.bloodGroup === searchBloodGroup;
+        return matchCity && matchBg;
+      });
+    }, [inventory, searchCity, searchBloodGroup]);
+    return /* @__PURE__ */ import_react3.default.createElement("div", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-gradient-to-r from-rose-600 to-red-700 rounded-3xl p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "space-y-2" }, /* @__PURE__ */ import_react3.default.createElement("h1", { className: "text-3xl font-extrabold" }, "Emergency Blood Finder"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-rose-100 text-sm max-w-xl" }, "Locate verified active donors and check real-time stock levels across regional blood storage banks.")), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: onRequestClick,
+        className: "px-6 py-3.5 bg-white text-rose-600 hover:bg-rose-50 font-bold rounded-2xl shadow-lg transition shrink-0 text-sm"
+      },
+      "+ Create Emergency Request"
+    )), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center gap-4" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "relative flex-1 w-full" }, /* @__PURE__ */ import_react3.default.createElement(Search, { className: "w-5 h-5 text-slate-400 absolute left-3.5 top-3" }), /* @__PURE__ */ import_react3.default.createElement(
+      "input",
+      {
+        type: "text",
+        placeholder: "Search by city name (e.g. Metro City)...",
+        value: searchCity,
+        onChange: (e) => setSearchCity(e.target.value),
+        className: "w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-rose-500"
+      }
+    )), /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-2 w-full sm:w-auto" }, /* @__PURE__ */ import_react3.default.createElement(Funnel, { className: "w-4 h-4 text-slate-400" }), /* @__PURE__ */ import_react3.default.createElement(
+      "select",
+      {
+        value: searchBloodGroup,
+        onChange: (e) => setSearchBloodGroup(e.target.value),
+        className: "w-full sm:w-auto py-2.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:border-rose-500"
+      },
+      /* @__PURE__ */ import_react3.default.createElement("option", { value: "All" }, "All Blood Groups"),
+      BLOOD_GROUPS.map((bg) => /* @__PURE__ */ import_react3.default.createElement("option", { key: bg, value: bg }, bg))
+    ))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "grid grid-cols-1 lg:grid-cols-2 gap-8" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "space-y-4" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center justify-between" }, /* @__PURE__ */ import_react3.default.createElement("h3", { className: "text-lg font-bold text-slate-900 flex items-center space-x-2" }, /* @__PURE__ */ import_react3.default.createElement(UserCheck, { className: "w-5 h-5 text-rose-600" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "Available Donors (", filteredDonors.length, ")"))), filteredDonors.length === 0 ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 text-xs" }, "No matching active donors found for this filter.") : filteredDonors.map((d) => /* @__PURE__ */ import_react3.default.createElement("div", { key: d.id, className: "bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between hover:border-rose-300 transition" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-4" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center font-black text-lg" }, d.bloodGroup), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-2" }, /* @__PURE__ */ import_react3.default.createElement("h4", { className: "font-bold text-slate-900 text-sm" }, d.name), d.isVerified && /* @__PURE__ */ import_react3.default.createElement(ShieldCheck, { className: "w-4 h-4 text-emerald-500", title: "Verified Medical Clearance" })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-3 text-xs text-slate-500 mt-1" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "flex items-center" }, /* @__PURE__ */ import_react3.default.createElement(MapPin, { className: "w-3.5 h-3.5 mr-1 text-slate-400" }), d.city), /* @__PURE__ */ import_react3.default.createElement("span", null, "\u2022 ", d.totalDonations, " Donations")))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-right" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "inline-block px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium text-[11px] border border-emerald-200 mb-2" }, "Available Now"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-xs font-semibold text-slate-700" }, d.phone))))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "space-y-4" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center justify-between" }, /* @__PURE__ */ import_react3.default.createElement("h3", { className: "text-lg font-bold text-slate-900 flex items-center space-x-2" }, /* @__PURE__ */ import_react3.default.createElement(Building, { className: "w-5 h-5 text-sky-600" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "Blood Bank Reserves (", filteredInventory.length, ")"))), filteredInventory.length === 0 ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 text-xs" }, "No hospital inventories matched.") : filteredInventory.map((inv) => /* @__PURE__ */ import_react3.default.createElement("div", { key: inv.id, className: "bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-4" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center font-black text-lg" }, inv.bloodGroup), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h4", { className: "font-bold text-slate-900 text-sm" }, inv.bankName), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-xs text-slate-500" }, inv.city, " \u2022 Expiry: ", inv.expiryDate))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-right" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-xl font-black text-slate-900" }, inv.units, " ", /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-xs font-normal text-slate-500" }, "Units")), /* @__PURE__ */ import_react3.default.createElement("span", { className: `inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase mt-1 ${inv.units <= 3 ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-700"}` }, inv.units <= 3 ? "Low Stock" : "In Reserve")))))));
+  }
+  function DonorDashboardView({ currentUser, donorProfile, onToggleAvailability, requests, donationHistory, onAcceptRequest }) {
+    if (!donorProfile)
+      return null;
+    const compatibleRequests = requests.filter((r) => {
+      const allowedSuppliers = COMPATIBILITY_MAP[r.bloodGroup] || [];
+      return allowedSuppliers.includes(donorProfile.bloodGroup) && r.status === "Pending";
+    });
+    return /* @__PURE__ */ import_react3.default.createElement("div", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-5" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "w-16 h-16 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-black text-2xl shadow-lg shadow-rose-600/30" }, donorProfile.bloodGroup), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center space-x-2" }, /* @__PURE__ */ import_react3.default.createElement("h1", { className: "text-2xl font-black text-slate-900" }, donorProfile.name), donorProfile.isVerified && /* @__PURE__ */ import_react3.default.createElement("span", { className: "px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center space-x-1" }, /* @__PURE__ */ import_react3.default.createElement(ShieldCheck, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "Verified Donor"))), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-xs text-slate-500 mt-1" }, donorProfile.city, ", ", donorProfile.state, " \u2022 Last Donation: ", donorProfile.lastDonationDate))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-slate-50 p-4 rounded-2xl border border-slate-200 flex items-center space-x-4 w-full md:w-auto justify-between" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-xs font-bold text-slate-800" }, "Donation Availability"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-[11px] text-slate-500" }, donorProfile.isAvailable ? "You can receive match requests" : "Hidden from match dispatch")), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: onToggleAvailability,
+        className: `w-14 h-8 flex items-center rounded-full p-1 transition-colors duration-300 ${donorProfile.isAvailable ? "bg-emerald-500 justify-end" : "bg-slate-300 justify-start"}`
+      },
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white w-6 h-6 rounded-full shadow-md" })
+    ))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "grid grid-cols-1 lg:grid-cols-3 gap-8" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "lg:col-span-2 space-y-4" }, /* @__PURE__ */ import_react3.default.createElement("h3", { className: "text-lg font-bold text-slate-900 flex items-center space-x-2" }, /* @__PURE__ */ import_react3.default.createElement(Bell, { className: "w-5 h-5 text-rose-600" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "Matching Urgent Requests (", compatibleRequests.length, ")")), compatibleRequests.length === 0 ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 text-xs" }, "No pending blood requests matching your group (", donorProfile.bloodGroup, ") right now.") : compatibleRequests.map((req) => /* @__PURE__ */ import_react3.default.createElement("div", { key: req.id, className: "bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center justify-between" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: `px-2.5 py-1 rounded-md text-xs font-bold ${req.emergencyLevel === "Critical" ? "bg-rose-100 text-rose-700 animate-pulse" : "bg-amber-100 text-amber-700"}` }, req.emergencyLevel, " Priority"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-xs text-slate-400" }, req.createdAt)), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h4", { className: "text-base font-bold text-slate-900" }, req.hospitalName), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-xs text-slate-500" }, req.hospitalAddress, ", ", req.city)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-slate-50 p-3 rounded-xl flex items-center justify-between text-xs" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-slate-400 block" }, "Patient:"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "font-bold text-slate-800" }, req.patientName)), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-slate-400 block" }, "Units Needed:"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "font-bold text-rose-600" }, req.units, " Unit(s)")), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-slate-400 block" }, "Target Group:"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "font-bold text-slate-800" }, req.bloodGroup))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center justify-end space-x-3 pt-2" }, /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => onAcceptRequest(req.id),
+        className: "px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs shadow-md transition"
+      },
+      "Accept Request & Share Contact"
+    ))))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "space-y-4" }, /* @__PURE__ */ import_react3.default.createElement("h3", { className: "text-lg font-bold text-slate-900 flex items-center space-x-2" }, /* @__PURE__ */ import_react3.default.createElement(Award, { className: "w-5 h-5 text-amber-500" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "Donation History")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 rounded-2xl border border-slate-200 space-y-4" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center justify-between border-b border-slate-100 pb-3" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-xs text-slate-500" }, "Total Contributions"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-lg font-black text-slate-900" }, donorProfile.totalDonations)), donationHistory.map((item) => /* @__PURE__ */ import_react3.default.createElement("div", { key: item.id, className: "text-xs border-b border-slate-100 last:border-0 pb-3 last:pb-0 space-y-1" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex justify-between font-bold text-slate-800" }, /* @__PURE__ */ import_react3.default.createElement("span", null, item.hospital), /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-emerald-600" }, item.status)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-slate-500 flex justify-between" }, /* @__PURE__ */ import_react3.default.createElement("span", null, "Recipient: ", item.recipientName), /* @__PURE__ */ import_react3.default.createElement("span", null, item.date))))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-amber-50 border border-amber-200 p-4 rounded-2xl text-xs text-amber-800 space-y-1" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "font-bold flex items-center space-x-1" }, /* @__PURE__ */ import_react3.default.createElement(Info, { className: "w-4 h-4 text-amber-600" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "90-Day Eligibility Notice")), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-[11px] leading-relaxed text-amber-700" }, "Standard medical regulations mandate a 90-day waiting period between whole blood donations. Ensure medical rest.")))));
+  }
+  function RecipientDashboardView({ currentUser, requests, donors, inventory, createModalOpen, setCreateModalOpen, onCreateRequest }) {
+    const [newForm, setNewForm] = (0, import_react3.useState)({
+      patientName: "",
+      bloodGroup: "A+",
+      units: 1,
+      hospitalName: "",
+      hospitalAddress: "",
+      city: "Metro City",
+      requiredDate: "",
+      requiredTime: "12:00",
+      emergencyLevel: "Normal",
+      contactNumber: (currentUser == null ? void 0 : currentUser.phone) || "",
+      additionalInfo: ""
+    });
+    const myRequests = requests.filter((r) => r.recipientId === (currentUser == null ? void 0 : currentUser.id) || true);
+    return /* @__PURE__ */ import_react3.default.createElement("div", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-6" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h1", { className: "text-2xl font-black text-slate-900" }, "Recipient Dispatch Dashboard"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-xs text-slate-500 mt-1" }, "Manage active blood requirements and track matched donors.")), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => setCreateModalOpen(true),
+        className: "px-6 py-3.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-2xl shadow-lg shadow-rose-600/20 transition text-sm flex items-center space-x-2 shrink-0"
+      },
+      /* @__PURE__ */ import_react3.default.createElement(Plus, { className: "w-5 h-5" }),
+      /* @__PURE__ */ import_react3.default.createElement("span", null, "Post Blood Request")
+    )), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "p-6 border-b border-slate-100 flex items-center justify-between" }, /* @__PURE__ */ import_react3.default.createElement("h3", { className: "font-bold text-slate-900 text-base" }, "Your Active & Past Blood Requests"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-xs text-slate-400 font-medium" }, "Total: ", myRequests.length)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "overflow-x-auto" }, /* @__PURE__ */ import_react3.default.createElement("table", { className: "w-full text-left border-collapse" }, /* @__PURE__ */ import_react3.default.createElement("thead", null, /* @__PURE__ */ import_react3.default.createElement("tr", { className: "bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-100" }, /* @__PURE__ */ import_react3.default.createElement("th", { className: "p-4 pl-6" }, "ID & Patient"), /* @__PURE__ */ import_react3.default.createElement("th", { className: "p-4" }, "Blood Group"), /* @__PURE__ */ import_react3.default.createElement("th", { className: "p-4" }, "Hospital & Location"), /* @__PURE__ */ import_react3.default.createElement("th", { className: "p-4" }, "Priority"), /* @__PURE__ */ import_react3.default.createElement("th", { className: "p-4" }, "Status"), /* @__PURE__ */ import_react3.default.createElement("th", { className: "p-4 pr-6" }, "Matched Donor"))), /* @__PURE__ */ import_react3.default.createElement("tbody", { className: "divide-y divide-slate-100 text-xs" }, myRequests.map((req) => /* @__PURE__ */ import_react3.default.createElement("tr", { key: req.id, className: "hover:bg-slate-50/80 transition" }, /* @__PURE__ */ import_react3.default.createElement("td", { className: "p-4 pl-6 font-medium text-slate-900" }, /* @__PURE__ */ import_react3.default.createElement("div", null, req.patientName), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-[10px] text-slate-400 font-mono" }, req.id)), /* @__PURE__ */ import_react3.default.createElement("td", { className: "p-4 font-bold text-rose-600" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "px-2.5 py-1 bg-rose-50 border border-rose-200 rounded-lg" }, req.bloodGroup, " (", req.units, " U)")), /* @__PURE__ */ import_react3.default.createElement("td", { className: "p-4 text-slate-600" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "font-semibold text-slate-800" }, req.hospitalName), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-[11px] text-slate-400" }, req.city)), /* @__PURE__ */ import_react3.default.createElement("td", { className: "p-4" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: `px-2 py-0.5 rounded font-bold text-[10px] uppercase ${req.emergencyLevel === "Critical" ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-700"}` }, req.emergencyLevel)), /* @__PURE__ */ import_react3.default.createElement("td", { className: "p-4" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: `px-2.5 py-1 rounded-full text-[11px] font-semibold ${req.status === "Accepted" ? "bg-emerald-100 text-emerald-800" : req.status === "Pending" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700"}` }, req.status)), /* @__PURE__ */ import_react3.default.createElement("td", { className: "p-4 pr-6 text-slate-700 font-medium" }, req.assignedDonorId ? /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-emerald-600 font-bold flex items-center space-x-1" }, /* @__PURE__ */ import_react3.default.createElement(CircleCheckBig, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "Donor Matched")) : /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-slate-400 italic" }, "Searching...")))))))), createModalOpen && /* @__PURE__ */ import_react3.default.createElement("div", { className: "fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto space-y-6" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex items-center justify-between border-b border-slate-100 pb-4" }, /* @__PURE__ */ import_react3.default.createElement("h3", { className: "text-lg font-bold text-slate-900" }, "Create New Blood Request"), /* @__PURE__ */ import_react3.default.createElement("button", { onClick: () => setCreateModalOpen(false), className: "text-slate-400 hover:text-slate-600" }, /* @__PURE__ */ import_react3.default.createElement(CircleX, { className: "w-6 h-6" }))), /* @__PURE__ */ import_react3.default.createElement(
+      "form",
+      {
+        onSubmit: (e) => {
+          e.preventDefault();
+          onCreateRequest(newForm);
+        },
+        className: "space-y-4 text-xs"
+      },
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "grid grid-cols-2 gap-4" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Patient Name"), /* @__PURE__ */ import_react3.default.createElement(
+        "input",
+        {
+          type: "text",
+          required: true,
+          value: newForm.patientName,
+          onChange: (e) => setNewForm(__spreadProps(__spreadValues({}, newForm), { patientName: e.target.value })),
+          className: "w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:border-rose-500"
+        }
+      )), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Required Blood Group"), /* @__PURE__ */ import_react3.default.createElement(
+        "select",
+        {
+          value: newForm.bloodGroup,
+          onChange: (e) => setNewForm(__spreadProps(__spreadValues({}, newForm), { bloodGroup: e.target.value })),
+          className: "w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-rose-600"
+        },
+        BLOOD_GROUPS.map((bg) => /* @__PURE__ */ import_react3.default.createElement("option", { key: bg, value: bg }, bg))
+      ))),
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "grid grid-cols-2 gap-4" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Units Required"), /* @__PURE__ */ import_react3.default.createElement(
+        "input",
+        {
+          type: "number",
+          min: "1",
+          max: "10",
+          value: newForm.units,
+          onChange: (e) => setNewForm(__spreadProps(__spreadValues({}, newForm), { units: Number(e.target.value) })),
+          className: "w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+        }
+      )), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Emergency Level"), /* @__PURE__ */ import_react3.default.createElement(
+        "select",
+        {
+          value: newForm.emergencyLevel,
+          onChange: (e) => setNewForm(__spreadProps(__spreadValues({}, newForm), { emergencyLevel: e.target.value })),
+          className: "w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+        },
+        /* @__PURE__ */ import_react3.default.createElement("option", { value: "Normal" }, "Normal"),
+        /* @__PURE__ */ import_react3.default.createElement("option", { value: "Urgent" }, "Urgent"),
+        /* @__PURE__ */ import_react3.default.createElement("option", { value: "Critical" }, "Critical")
+      ))),
+      /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Hospital Name"), /* @__PURE__ */ import_react3.default.createElement(
+        "input",
+        {
+          type: "text",
+          required: true,
+          placeholder: "e.g. City General Hospital",
+          value: newForm.hospitalName,
+          onChange: (e) => setNewForm(__spreadProps(__spreadValues({}, newForm), { hospitalName: e.target.value })),
+          className: "w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+        }
+      )),
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "grid grid-cols-2 gap-4" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "City"), /* @__PURE__ */ import_react3.default.createElement(
+        "input",
+        {
+          type: "text",
+          required: true,
+          value: newForm.city,
+          onChange: (e) => setNewForm(__spreadProps(__spreadValues({}, newForm), { city: e.target.value })),
+          className: "w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+        }
+      )), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Contact Phone"), /* @__PURE__ */ import_react3.default.createElement(
+        "input",
+        {
+          type: "text",
+          required: true,
+          value: newForm.contactNumber,
+          onChange: (e) => setNewForm(__spreadProps(__spreadValues({}, newForm), { contactNumber: e.target.value })),
+          className: "w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+        }
+      ))),
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "pt-4 flex justify-end space-x-3" }, /* @__PURE__ */ import_react3.default.createElement(
+        "button",
+        {
+          type: "button",
+          onClick: () => setCreateModalOpen(false),
+          className: "px-4 py-2.5 bg-slate-100 text-slate-700 font-semibold rounded-xl"
+        },
+        "Cancel"
+      ), /* @__PURE__ */ import_react3.default.createElement(
+        "button",
+        {
+          type: "submit",
+          className: "px-6 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl shadow-md"
+        },
+        "Broadcast Request"
+      ))
+    ))));
+  }
+  function AdminDashboardView({ donors, setDonors, requests, setRequests, inventory, setInventory, notifications, onOpenSqlSchema, showToast }) {
+    const [activeTab, setActiveTab] = (0, import_react3.useState)("overview");
+    const [newStockGroup, setNewStockGroup] = (0, import_react3.useState)("A+");
+    const [newStockUnits, setNewStockUnits] = (0, import_react3.useState)(5);
+    const handleAddStock = (e) => {
+      e.preventDefault();
+      setInventory(
+        (prev) => prev.map((item) => {
+          if (item.bloodGroup === newStockGroup) {
+            return __spreadProps(__spreadValues({}, item), { units: item.units + Number(newStockUnits) });
+          }
+          return item;
+        })
+      );
+      showToast("Stock Updated", `Added ${newStockUnits} units to ${newStockGroup} bank reserve`, "success");
+    };
+    const toggleVerifyDonor = (id) => {
+      setDonors(
+        (prev) => prev.map((d) => {
+          if (d.id === id) {
+            const nextVal = !d.isVerified;
+            showToast("Verification Status", `${d.name} verification set to ${nextVal}`);
+            return __spreadProps(__spreadValues({}, d), { isVerified: nextVal });
+          }
+          return d;
+        })
+      );
+    };
+    return /* @__PURE__ */ import_react3.default.createElement("div", { className: "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-slate-900 text-white p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row items-center justify-between gap-6" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "inline-flex items-center space-x-2 px-3 py-1 bg-rose-950 border border-rose-800 text-rose-400 rounded-md text-xs font-mono mb-2" }, /* @__PURE__ */ import_react3.default.createElement(ShieldAlert, { className: "w-4 h-4" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "Root System Authority")), /* @__PURE__ */ import_react3.default.createElement("h1", { className: "text-2xl font-black" }, "Admin Management Console")), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: onOpenSqlSchema,
+        className: "px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-mono flex items-center space-x-2"
+      },
+      /* @__PURE__ */ import_react3.default.createElement(Database, { className: "w-4 h-4 text-rose-500" }),
+      /* @__PURE__ */ import_react3.default.createElement("span", null, "View SQL Schema")
+    )), /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex border-b border-slate-200 space-x-4" }, /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => setActiveTab("overview"),
+        className: `pb-3 text-sm font-bold border-b-2 transition ${activeTab === "overview" ? "border-rose-600 text-rose-600" : "border-transparent text-slate-500 hover:text-slate-800"}`
+      },
+      "System Overview"
+    ), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => setActiveTab("donors"),
+        className: `pb-3 text-sm font-bold border-b-2 transition ${activeTab === "donors" ? "border-rose-600 text-rose-600" : "border-transparent text-slate-500 hover:text-slate-800"}`
+      },
+      "Donor Verification (",
+      donors.length,
+      ")"
+    ), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => setActiveTab("inventory"),
+        className: `pb-3 text-sm font-bold border-b-2 transition ${activeTab === "inventory" ? "border-rose-600 text-rose-600" : "border-transparent text-slate-500 hover:text-slate-800"}`
+      },
+      "Blood Bank Reserves"
+    )), activeTab === "overview" && /* @__PURE__ */ import_react3.default.createElement("div", { className: "space-y-6" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "grid grid-cols-1 md:grid-cols-3 gap-6" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 rounded-2xl border border-slate-200" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-xs text-slate-500 block mb-1 font-semibold" }, "Active Donors"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-3xl font-black text-slate-900" }, donors.length)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 rounded-2xl border border-slate-200" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-xs text-slate-500 block mb-1 font-semibold" }, "Pending Requests"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-3xl font-black text-amber-600" }, requests.filter((r) => r.status === "Pending").length)), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 rounded-2xl border border-slate-200" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-xs text-slate-500 block mb-1 font-semibold" }, "Low Inventory Warnings"), /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-3xl font-black text-rose-600" }, inventory.filter((inv) => inv.units <= 3).length))), /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white p-6 rounded-2xl border border-slate-200" }, /* @__PURE__ */ import_react3.default.createElement("h3", { className: "font-bold text-slate-900 text-sm mb-4" }, "System Alerts & Realtime Audit Log"), /* @__PURE__ */ import_react3.default.createElement("div", { className: "space-y-3" }, notifications.map((n) => /* @__PURE__ */ import_react3.default.createElement("div", { key: n.id, className: "p-3 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center text-xs" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", { className: "font-bold text-slate-800 block" }, n.title), /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-slate-500" }, n.message)), /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-[10px] text-slate-400 font-mono" }, n.time)))))), activeTab === "donors" && /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white rounded-3xl border border-slate-200 overflow-hidden" }, /* @__PURE__ */ import_react3.default.createElement("table", { className: "w-full text-left border-collapse" }, /* @__PURE__ */ import_react3.default.createElement("thead", null, /* @__PURE__ */ import_react3.default.createElement("tr", { className: "bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase border-b border-slate-100" }, /* @__PURE__ */ import_react3.default.createElement("th", { className: "p-4 pl-6" }, "Donor Name"), /* @__PURE__ */ import_react3.default.createElement("th", { className: "p-4" }, "Blood Group"), /* @__PURE__ */ import_react3.default.createElement("th", { className: "p-4" }, "City"), /* @__PURE__ */ import_react3.default.createElement("th", { className: "p-4" }, "Verification"), /* @__PURE__ */ import_react3.default.createElement("th", { className: "p-4 pr-6" }, "Action"))), /* @__PURE__ */ import_react3.default.createElement("tbody", { className: "divide-y divide-slate-100 text-xs" }, donors.map((d) => /* @__PURE__ */ import_react3.default.createElement("tr", { key: d.id }, /* @__PURE__ */ import_react3.default.createElement("td", { className: "p-4 pl-6 font-bold text-slate-900" }, d.name), /* @__PURE__ */ import_react3.default.createElement("td", { className: "p-4 font-bold text-rose-600" }, d.bloodGroup), /* @__PURE__ */ import_react3.default.createElement("td", { className: "p-4 text-slate-600" }, d.city), /* @__PURE__ */ import_react3.default.createElement("td", { className: "p-4" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: `px-2 py-0.5 rounded font-bold text-[10px] ${d.isVerified ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}` }, d.isVerified ? "Verified" : "Pending Verification")), /* @__PURE__ */ import_react3.default.createElement("td", { className: "p-4 pr-6" }, /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        onClick: () => toggleVerifyDonor(d.id),
+        className: "px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs"
+      },
+      d.isVerified ? "Revoke" : "Approve Medical Clearance"
+    ))))))), activeTab === "inventory" && /* @__PURE__ */ import_react3.default.createElement("div", { className: "space-y-6" }, /* @__PURE__ */ import_react3.default.createElement("form", { onSubmit: handleAddStock, className: "bg-white p-6 rounded-2xl border border-slate-200 flex flex-wrap items-end gap-4 text-xs" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Blood Group"), /* @__PURE__ */ import_react3.default.createElement(
+      "select",
+      {
+        value: newStockGroup,
+        onChange: (e) => setNewStockGroup(e.target.value),
+        className: "p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+      },
+      BLOOD_GROUPS.map((bg) => /* @__PURE__ */ import_react3.default.createElement("option", { key: bg, value: bg }, bg))
+    )), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Add Units"), /* @__PURE__ */ import_react3.default.createElement(
+      "input",
+      {
+        type: "number",
+        min: "1",
+        value: newStockUnits,
+        onChange: (e) => setNewStockUnits(e.target.value),
+        className: "p-2.5 bg-slate-50 border border-slate-200 rounded-xl w-32"
+      }
+    )), /* @__PURE__ */ import_react3.default.createElement("button", { type: "submit", className: "px-5 py-2.5 bg-rose-600 text-white font-bold rounded-xl shadow-md" }, "+ Replenish Stock")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-4" }, inventory.map((inv) => /* @__PURE__ */ import_react3.default.createElement("div", { key: inv.id, className: "bg-white p-4 rounded-2xl border border-slate-200 flex flex-col justify-between" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("span", { className: "text-xl font-black text-rose-600" }, inv.bloodGroup), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-xs font-bold text-slate-800 mt-1" }, inv.units, " Units")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mt-4 text-[10px] text-slate-400" }, "Bank: ", inv.bankName))))));
+  }
+  function AuthModal({ mode, setMode, role, setRole, onClose, authForm, setAuthForm, handleSubmit, otpStep, otpCode, setOtpCode, handleVerifyOtp }) {
+    return /* @__PURE__ */ import_react3.default.createElement("div", { className: "fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative space-y-6" }, /* @__PURE__ */ import_react3.default.createElement("button", { onClick: onClose, className: "absolute right-5 top-5 text-slate-400 hover:text-slate-600" }, /* @__PURE__ */ import_react3.default.createElement(CircleX, { className: "w-6 h-6" })), !otpStep ? /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-center space-y-1 mb-6" }, /* @__PURE__ */ import_react3.default.createElement("h3", { className: "text-xl font-extrabold text-slate-900" }, mode === "login" ? "Welcome Back" : "Create LifeLink Account"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-xs text-slate-500" }, mode === "login" ? "Sign in to access your donor/recipient hub" : "Join the smart blood dispatcher network")), mode === "register" && /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex bg-slate-100 p-1 rounded-xl mb-4 text-xs font-bold" }, /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => setRole("donor"),
+        className: `flex-1 py-2 rounded-lg transition ${role === "donor" ? "bg-rose-600 text-white shadow-sm" : "text-slate-600"}`
+      },
+      "Register as Donor"
+    ), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => setRole("recipient"),
+        className: `flex-1 py-2 rounded-lg transition ${role === "recipient" ? "bg-rose-600 text-white shadow-sm" : "text-slate-600"}`
+      },
+      "Register as Recipient"
+    )), /* @__PURE__ */ import_react3.default.createElement("form", { onSubmit: handleSubmit, className: "space-y-4 text-xs" }, mode === "register" && /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Full Name"), /* @__PURE__ */ import_react3.default.createElement(
+      "input",
+      {
+        type: "text",
+        required: true,
+        placeholder: "John Doe",
+        value: authForm.name,
+        onChange: (e) => setAuthForm(__spreadProps(__spreadValues({}, authForm), { name: e.target.value })),
+        className: "w-full p-3 bg-slate-50 border border-slate-200 rounded-xl"
+      }
+    )), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Email Address"), /* @__PURE__ */ import_react3.default.createElement(
+      "input",
+      {
+        type: "email",
+        required: true,
+        placeholder: "name@example.com",
+        value: authForm.email,
+        onChange: (e) => setAuthForm(__spreadProps(__spreadValues({}, authForm), { email: e.target.value })),
+        className: "w-full p-3 bg-slate-50 border border-slate-200 rounded-xl"
+      }
+    )), mode === "register" && /* @__PURE__ */ import_react3.default.createElement(import_react3.default.Fragment, null, /* @__PURE__ */ import_react3.default.createElement("div", { className: "grid grid-cols-2 gap-3" }, /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Mobile Number"), /* @__PURE__ */ import_react3.default.createElement(
+      "input",
+      {
+        type: "tel",
+        required: true,
+        placeholder: "+1 555-0100",
+        value: authForm.phone,
+        onChange: (e) => setAuthForm(__spreadProps(__spreadValues({}, authForm), { phone: e.target.value })),
+        className: "w-full p-3 bg-slate-50 border border-slate-200 rounded-xl"
+      }
+    )), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Blood Group"), /* @__PURE__ */ import_react3.default.createElement(
+      "select",
+      {
+        value: authForm.bloodGroup,
+        onChange: (e) => setAuthForm(__spreadProps(__spreadValues({}, authForm), { bloodGroup: e.target.value })),
+        className: "w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-rose-600"
+      },
+      BLOOD_GROUPS.map((bg) => /* @__PURE__ */ import_react3.default.createElement("option", { key: bg, value: bg }, bg))
+    )))), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Password"), /* @__PURE__ */ import_react3.default.createElement(
+      "input",
+      {
+        type: "password",
+        required: true,
+        placeholder: "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022",
+        value: authForm.password,
+        onChange: (e) => setAuthForm(__spreadProps(__spreadValues({}, authForm), { password: e.target.value })),
+        className: "w-full p-3 bg-slate-50 border border-slate-200 rounded-xl"
+      }
+    )), mode === "register" && /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("label", { className: "block text-slate-700 font-bold mb-1" }, "Confirm Password"), /* @__PURE__ */ import_react3.default.createElement(
+      "input",
+      {
+        type: "password",
+        required: true,
+        placeholder: "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022",
+        value: authForm.confirmPassword,
+        onChange: (e) => setAuthForm(__spreadProps(__spreadValues({}, authForm), { confirmPassword: e.target.value })),
+        className: "w-full p-3 bg-slate-50 border border-slate-200 rounded-xl"
+      }
+    )), /* @__PURE__ */ import_react3.default.createElement(
+      "button",
+      {
+        type: "submit",
+        className: "w-full py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl shadow-lg transition mt-2"
+      },
+      mode === "login" ? "Sign In" : "Proceed to Verification"
+    )), /* @__PURE__ */ import_react3.default.createElement("div", { className: "text-center text-xs text-slate-500 pt-2" }, mode === "login" ? /* @__PURE__ */ import_react3.default.createElement("span", null, "Don't have an account?", " ", /* @__PURE__ */ import_react3.default.createElement("button", { onClick: () => setMode("register"), className: "text-rose-600 font-bold hover:underline" }, "Register Now")) : /* @__PURE__ */ import_react3.default.createElement("span", null, "Already registered?", " ", /* @__PURE__ */ import_react3.default.createElement("button", { onClick: () => setMode("login"), className: "text-rose-600 font-bold hover:underline" }, "Sign In")))) : (
+      /* STEP 2: SIMULATED OTP STEP */
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "space-y-6 text-center" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto" }, /* @__PURE__ */ import_react3.default.createElement(Lock, { className: "w-6 h-6" })), /* @__PURE__ */ import_react3.default.createElement("div", null, /* @__PURE__ */ import_react3.default.createElement("h3", { className: "text-lg font-bold text-slate-900" }, "SMS Verification Code"), /* @__PURE__ */ import_react3.default.createElement("p", { className: "text-xs text-slate-500 mt-1" }, "Enter the 4-digit code sent to ", /* @__PURE__ */ import_react3.default.createElement("span", { className: "font-bold text-slate-700" }, authForm.phone || "your phone")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "mt-2 inline-block px-3 py-1 bg-amber-50 text-amber-700 rounded text-[11px] font-mono border border-amber-200" }, "Demo Code: Any 4 digits (e.g. 1 2 3 4)")), /* @__PURE__ */ import_react3.default.createElement("div", { className: "flex justify-center space-x-3" }, [0, 1, 2, 3].map((idx) => /* @__PURE__ */ import_react3.default.createElement(
+        "input",
+        {
+          key: idx,
+          type: "text",
+          maxLength: "1",
+          value: otpCode[idx] || "",
+          onChange: (e) => {
+            const val = e.target.value;
+            const newOtp = [...otpCode];
+            newOtp[idx] = val;
+            setOtpCode(newOtp);
+          },
+          className: "w-12 h-12 text-center text-xl font-bold bg-slate-50 border border-slate-300 rounded-xl focus:border-rose-500"
+        }
+      ))), /* @__PURE__ */ import_react3.default.createElement(
+        "button",
+        {
+          onClick: handleVerifyOtp,
+          className: "w-full py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl shadow-lg transition"
+        },
+        "Verify & Complete Registration"
+      ))
+    )));
+  }
+  return __toCommonJS(stdin_exports);
+})();
+/*! Bundled license information:
+
+lucide-react/dist/esm/shared/src/utils.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/defaultAttributes.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/Icon.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/createLucideIcon.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/activity.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/award.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/bell.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/building.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/check.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/circle-check-big.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/circle-x.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/database.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/droplet.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/funnel.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/heart.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/info.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/lock.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/log-out.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/map-pin.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/phone.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/plus.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/search.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/shield-alert.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/shield-check.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/sparkles.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/triangle-alert.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/user-check.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/icons/zap.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+
+lucide-react/dist/esm/lucide-react.js:
+  (**
+   * @license lucide-react v0.511.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+*/
+
+            document.addEventListener('DOMContentLoaded', function() {
+                const root = ReactDOM.createRoot(document.getElementById('root'));
+
+                // Include the compiled error boundary code
+                var ErrorBoundaryModule = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __propIsEnum = Object.prototype.propertyIsEnumerable;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __spreadValues = (a, b) => {
+    for (var prop in b || (b = {}))
+      if (__hasOwnProp.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    if (__getOwnPropSymbols)
+      for (var prop of __getOwnPropSymbols(b)) {
+        if (__propIsEnum.call(b, prop))
+          __defNormalProp(a, prop, b[prop]);
+      }
+    return a;
+  };
+  var __objRest = (source, exclude) => {
+    var target = {};
+    for (var prop in source)
+      if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+        target[prop] = source[prop];
+    if (source != null && __getOwnPropSymbols)
+      for (var prop of __getOwnPropSymbols(source)) {
+        if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+          target[prop] = source[prop];
+      }
+    return target;
+  };
+  var __commonJS = (cb, mod) => function __require() {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  };
+
+  // node_modules/react/cjs/react.development.js
+  var require_react_development = __commonJS({
+    "node_modules/react/cjs/react.development.js"(exports, module) {
+      "use strict";
+      (function() {
+        function defineDeprecationWarning(methodName, info) {
+          Object.defineProperty(Component.prototype, methodName, {
+            get: function() {
+              console.warn(
+                "%s(...) is deprecated in plain JavaScript React classes. %s",
+                info[0],
+                info[1]
+              );
+            }
+          });
+        }
+        function getIteratorFn(maybeIterable) {
+          if (null === maybeIterable || "object" !== typeof maybeIterable)
+            return null;
+          maybeIterable = MAYBE_ITERATOR_SYMBOL && maybeIterable[MAYBE_ITERATOR_SYMBOL] || maybeIterable["@@iterator"];
+          return "function" === typeof maybeIterable ? maybeIterable : null;
+        }
+        function warnNoop(publicInstance, callerName) {
+          publicInstance = (publicInstance = publicInstance.constructor) && (publicInstance.displayName || publicInstance.name) || "ReactClass";
+          var warningKey = publicInstance + "." + callerName;
+          didWarnStateUpdateForUnmountedComponent[warningKey] || (console.error(
+            "Can't call %s on a component that is not yet mounted. This is a no-op, but it might indicate a bug in your application. Instead, assign to `this.state` directly or define a `state = {};` class property with the desired state in the %s component.",
+            callerName,
+            publicInstance
+          ), didWarnStateUpdateForUnmountedComponent[warningKey] = true);
+        }
+        function Component(props, context, updater) {
+          this.props = props;
+          this.context = context;
+          this.refs = emptyObject;
+          this.updater = updater || ReactNoopUpdateQueue;
+        }
+        function ComponentDummy() {
+        }
+        function PureComponent(props, context, updater) {
+          this.props = props;
+          this.context = context;
+          this.refs = emptyObject;
+          this.updater = updater || ReactNoopUpdateQueue;
+        }
+        function testStringCoercion(value) {
+          return "" + value;
+        }
+        function checkKeyStringCoercion(value) {
+          try {
+            testStringCoercion(value);
+            var JSCompiler_inline_result = false;
+          } catch (e) {
+            JSCompiler_inline_result = true;
+          }
+          if (JSCompiler_inline_result) {
+            JSCompiler_inline_result = console;
+            var JSCompiler_temp_const = JSCompiler_inline_result.error;
+            var JSCompiler_inline_result$jscomp$0 = "function" === typeof Symbol && Symbol.toStringTag && value[Symbol.toStringTag] || value.constructor.name || "Object";
+            JSCompiler_temp_const.call(
+              JSCompiler_inline_result,
+              "The provided key is an unsupported type %s. This value must be coerced to a string before using it here.",
+              JSCompiler_inline_result$jscomp$0
+            );
+            return testStringCoercion(value);
+          }
+        }
+        function getComponentNameFromType(type) {
+          if (null == type)
+            return null;
+          if ("function" === typeof type)
+            return type.$$typeof === REACT_CLIENT_REFERENCE ? null : type.displayName || type.name || null;
+          if ("string" === typeof type)
+            return type;
+          switch (type) {
+            case REACT_FRAGMENT_TYPE:
+              return "Fragment";
+            case REACT_PROFILER_TYPE:
+              return "Profiler";
+            case REACT_STRICT_MODE_TYPE:
+              return "StrictMode";
+            case REACT_SUSPENSE_TYPE:
+              return "Suspense";
+            case REACT_SUSPENSE_LIST_TYPE:
+              return "SuspenseList";
+            case REACT_ACTIVITY_TYPE:
+              return "Activity";
+          }
+          if ("object" === typeof type)
+            switch ("number" === typeof type.tag && console.error(
+              "Received an unexpected object in getComponentNameFromType(). This is likely a bug in React. Please file an issue."
+            ), type.$$typeof) {
+              case REACT_PORTAL_TYPE:
+                return "Portal";
+              case REACT_CONTEXT_TYPE:
+                return (type.displayName || "Context") + ".Provider";
+              case REACT_CONSUMER_TYPE:
+                return (type._context.displayName || "Context") + ".Consumer";
+              case REACT_FORWARD_REF_TYPE:
+                var innerType = type.render;
+                type = type.displayName;
+                type || (type = innerType.displayName || innerType.name || "", type = "" !== type ? "ForwardRef(" + type + ")" : "ForwardRef");
+                return type;
+              case REACT_MEMO_TYPE:
+                return innerType = type.displayName || null, null !== innerType ? innerType : getComponentNameFromType(type.type) || "Memo";
+              case REACT_LAZY_TYPE:
+                innerType = type._payload;
+                type = type._init;
+                try {
+                  return getComponentNameFromType(type(innerType));
+                } catch (x) {
+                }
+            }
+          return null;
+        }
+        function getTaskName(type) {
+          if (type === REACT_FRAGMENT_TYPE)
+            return "<>";
+          if ("object" === typeof type && null !== type && type.$$typeof === REACT_LAZY_TYPE)
+            return "<...>";
+          try {
+            var name = getComponentNameFromType(type);
+            return name ? "<" + name + ">" : "<...>";
+          } catch (x) {
+            return "<...>";
+          }
+        }
+        function getOwner() {
+          var dispatcher = ReactSharedInternals.A;
+          return null === dispatcher ? null : dispatcher.getOwner();
+        }
+        function UnknownOwner() {
+          return Error("react-stack-top-frame");
+        }
+        function hasValidKey(config) {
+          if (hasOwnProperty.call(config, "key")) {
+            var getter = Object.getOwnPropertyDescriptor(config, "key").get;
+            if (getter && getter.isReactWarning)
+              return false;
+          }
+          return void 0 !== config.key;
+        }
+        function defineKeyPropWarningGetter(props, displayName) {
+          function warnAboutAccessingKey() {
+            specialPropKeyWarningShown || (specialPropKeyWarningShown = true, console.error(
+              "%s: `key` is not a prop. Trying to access it will result in `undefined` being returned. If you need to access the same value within the child component, you should pass it as a different prop. (https://react.dev/link/special-props)",
+              displayName
+            ));
+          }
+          warnAboutAccessingKey.isReactWarning = true;
+          Object.defineProperty(props, "key", {
+            get: warnAboutAccessingKey,
+            configurable: true
+          });
+        }
+        function elementRefGetterWithDeprecationWarning() {
+          var componentName = getComponentNameFromType(this.type);
+          didWarnAboutElementRef[componentName] || (didWarnAboutElementRef[componentName] = true, console.error(
+            "Accessing element.ref was removed in React 19. ref is now a regular prop. It will be removed from the JSX Element type in a future release."
+          ));
+          componentName = this.props.ref;
+          return void 0 !== componentName ? componentName : null;
+        }
+        function ReactElement(type, key, self, source, owner, props, debugStack, debugTask) {
+          self = props.ref;
+          type = {
+            $$typeof: REACT_ELEMENT_TYPE,
+            type,
+            key,
+            props,
+            _owner: owner
+          };
+          null !== (void 0 !== self ? self : null) ? Object.defineProperty(type, "ref", {
+            enumerable: false,
+            get: elementRefGetterWithDeprecationWarning
+          }) : Object.defineProperty(type, "ref", { enumerable: false, value: null });
+          type._store = {};
+          Object.defineProperty(type._store, "validated", {
+            configurable: false,
+            enumerable: false,
+            writable: true,
+            value: 0
+          });
+          Object.defineProperty(type, "_debugInfo", {
+            configurable: false,
+            enumerable: false,
+            writable: true,
+            value: null
+          });
+          Object.defineProperty(type, "_debugStack", {
+            configurable: false,
+            enumerable: false,
+            writable: true,
+            value: debugStack
+          });
+          Object.defineProperty(type, "_debugTask", {
+            configurable: false,
+            enumerable: false,
+            writable: true,
+            value: debugTask
+          });
+          Object.freeze && (Object.freeze(type.props), Object.freeze(type));
+          return type;
+        }
+        function cloneAndReplaceKey(oldElement, newKey) {
+          newKey = ReactElement(
+            oldElement.type,
+            newKey,
+            void 0,
+            void 0,
+            oldElement._owner,
+            oldElement.props,
+            oldElement._debugStack,
+            oldElement._debugTask
+          );
+          oldElement._store && (newKey._store.validated = oldElement._store.validated);
+          return newKey;
+        }
+        function isValidElement(object) {
+          return "object" === typeof object && null !== object && object.$$typeof === REACT_ELEMENT_TYPE;
+        }
+        function escape(key) {
+          var escaperLookup = { "=": "=0", ":": "=2" };
+          return "$" + key.replace(/[=:]/g, function(match) {
+            return escaperLookup[match];
+          });
+        }
+        function getElementKey(element, index) {
+          return "object" === typeof element && null !== element && null != element.key ? (checkKeyStringCoercion(element.key), escape("" + element.key)) : index.toString(36);
+        }
+        function noop$1() {
+        }
+        function resolveThenable(thenable) {
+          switch (thenable.status) {
+            case "fulfilled":
+              return thenable.value;
+            case "rejected":
+              throw thenable.reason;
+            default:
+              switch ("string" === typeof thenable.status ? thenable.then(noop$1, noop$1) : (thenable.status = "pending", thenable.then(
+                function(fulfilledValue) {
+                  "pending" === thenable.status && (thenable.status = "fulfilled", thenable.value = fulfilledValue);
+                },
+                function(error) {
+                  "pending" === thenable.status && (thenable.status = "rejected", thenable.reason = error);
+                }
+              )), thenable.status) {
+                case "fulfilled":
+                  return thenable.value;
+                case "rejected":
+                  throw thenable.reason;
+              }
+          }
+          throw thenable;
+        }
+        function mapIntoArray(children, array, escapedPrefix, nameSoFar, callback) {
+          var type = typeof children;
+          if ("undefined" === type || "boolean" === type)
+            children = null;
+          var invokeCallback = false;
+          if (null === children)
+            invokeCallback = true;
+          else
+            switch (type) {
+              case "bigint":
+              case "string":
+              case "number":
+                invokeCallback = true;
+                break;
+              case "object":
+                switch (children.$$typeof) {
+                  case REACT_ELEMENT_TYPE:
+                  case REACT_PORTAL_TYPE:
+                    invokeCallback = true;
+                    break;
+                  case REACT_LAZY_TYPE:
+                    return invokeCallback = children._init, mapIntoArray(
+                      invokeCallback(children._payload),
+                      array,
+                      escapedPrefix,
+                      nameSoFar,
+                      callback
+                    );
+                }
+            }
+          if (invokeCallback) {
+            invokeCallback = children;
+            callback = callback(invokeCallback);
+            var childKey = "" === nameSoFar ? "." + getElementKey(invokeCallback, 0) : nameSoFar;
+            isArrayImpl(callback) ? (escapedPrefix = "", null != childKey && (escapedPrefix = childKey.replace(userProvidedKeyEscapeRegex, "$&/") + "/"), mapIntoArray(callback, array, escapedPrefix, "", function(c) {
+              return c;
+            })) : null != callback && (isValidElement(callback) && (null != callback.key && (invokeCallback && invokeCallback.key === callback.key || checkKeyStringCoercion(callback.key)), escapedPrefix = cloneAndReplaceKey(
+              callback,
+              escapedPrefix + (null == callback.key || invokeCallback && invokeCallback.key === callback.key ? "" : ("" + callback.key).replace(
+                userProvidedKeyEscapeRegex,
+                "$&/"
+              ) + "/") + childKey
+            ), "" !== nameSoFar && null != invokeCallback && isValidElement(invokeCallback) && null == invokeCallback.key && invokeCallback._store && !invokeCallback._store.validated && (escapedPrefix._store.validated = 2), callback = escapedPrefix), array.push(callback));
+            return 1;
+          }
+          invokeCallback = 0;
+          childKey = "" === nameSoFar ? "." : nameSoFar + ":";
+          if (isArrayImpl(children))
+            for (var i = 0; i < children.length; i++)
+              nameSoFar = children[i], type = childKey + getElementKey(nameSoFar, i), invokeCallback += mapIntoArray(
+                nameSoFar,
+                array,
+                escapedPrefix,
+                type,
+                callback
+              );
+          else if (i = getIteratorFn(children), "function" === typeof i)
+            for (i === children.entries && (didWarnAboutMaps || console.warn(
+              "Using Maps as children is not supported. Use an array of keyed ReactElements instead."
+            ), didWarnAboutMaps = true), children = i.call(children), i = 0; !(nameSoFar = children.next()).done; )
+              nameSoFar = nameSoFar.value, type = childKey + getElementKey(nameSoFar, i++), invokeCallback += mapIntoArray(
+                nameSoFar,
+                array,
+                escapedPrefix,
+                type,
+                callback
+              );
+          else if ("object" === type) {
+            if ("function" === typeof children.then)
+              return mapIntoArray(
+                resolveThenable(children),
+                array,
+                escapedPrefix,
+                nameSoFar,
+                callback
+              );
+            array = String(children);
+            throw Error(
+              "Objects are not valid as a React child (found: " + ("[object Object]" === array ? "object with keys {" + Object.keys(children).join(", ") + "}" : array) + "). If you meant to render a collection of children, use an array instead."
+            );
+          }
+          return invokeCallback;
+        }
+        function mapChildren(children, func, context) {
+          if (null == children)
+            return children;
+          var result = [], count = 0;
+          mapIntoArray(children, result, "", "", function(child) {
+            return func.call(context, child, count++);
+          });
+          return result;
+        }
+        function lazyInitializer(payload) {
+          if (-1 === payload._status) {
+            var ctor = payload._result;
+            ctor = ctor();
+            ctor.then(
+              function(moduleObject) {
+                if (0 === payload._status || -1 === payload._status)
+                  payload._status = 1, payload._result = moduleObject;
+              },
+              function(error) {
+                if (0 === payload._status || -1 === payload._status)
+                  payload._status = 2, payload._result = error;
+              }
+            );
+            -1 === payload._status && (payload._status = 0, payload._result = ctor);
+          }
+          if (1 === payload._status)
+            return ctor = payload._result, void 0 === ctor && console.error(
+              "lazy: Expected the result of a dynamic import() call. Instead received: %s\n\nYour code should look like: \n  const MyComponent = lazy(() => import('./MyComponent'))\n\nDid you accidentally put curly braces around the import?",
+              ctor
+            ), "default" in ctor || console.error(
+              "lazy: Expected the result of a dynamic import() call. Instead received: %s\n\nYour code should look like: \n  const MyComponent = lazy(() => import('./MyComponent'))",
+              ctor
+            ), ctor.default;
+          throw payload._result;
+        }
+        function resolveDispatcher() {
+          var dispatcher = ReactSharedInternals.H;
+          null === dispatcher && console.error(
+            "Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:\n1. You might have mismatching versions of React and the renderer (such as React DOM)\n2. You might be breaking the Rules of Hooks\n3. You might have more than one copy of React in the same app\nSee https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem."
+          );
+          return dispatcher;
+        }
+        function noop() {
+        }
+        function enqueueTask(task) {
+          if (null === enqueueTaskImpl)
+            try {
+              var requireString = ("require" + Math.random()).slice(0, 7);
+              enqueueTaskImpl = (module && module[requireString]).call(
+                module,
+                "timers"
+              ).setImmediate;
+            } catch (_err) {
+              enqueueTaskImpl = function(callback) {
+                false === didWarnAboutMessageChannel && (didWarnAboutMessageChannel = true, "undefined" === typeof MessageChannel && console.error(
+                  "This browser does not have a MessageChannel implementation, so enqueuing tasks via await act(async () => ...) will fail. Please file an issue at https://github.com/facebook/react/issues if you encounter this warning."
+                ));
+                var channel = new MessageChannel();
+                channel.port1.onmessage = callback;
+                channel.port2.postMessage(void 0);
+              };
+            }
+          return enqueueTaskImpl(task);
+        }
+        function aggregateErrors(errors) {
+          return 1 < errors.length && "function" === typeof AggregateError ? new AggregateError(errors) : errors[0];
+        }
+        function popActScope(prevActQueue, prevActScopeDepth) {
+          prevActScopeDepth !== actScopeDepth - 1 && console.error(
+            "You seem to have overlapping act() calls, this is not supported. Be sure to await previous act() calls before making a new one. "
+          );
+          actScopeDepth = prevActScopeDepth;
+        }
+        function recursivelyFlushAsyncActWork(returnValue, resolve, reject) {
+          var queue = ReactSharedInternals.actQueue;
+          if (null !== queue)
+            if (0 !== queue.length)
+              try {
+                flushActQueue(queue);
+                enqueueTask(function() {
+                  return recursivelyFlushAsyncActWork(returnValue, resolve, reject);
+                });
+                return;
+              } catch (error) {
+                ReactSharedInternals.thrownErrors.push(error);
+              }
+            else
+              ReactSharedInternals.actQueue = null;
+          0 < ReactSharedInternals.thrownErrors.length ? (queue = aggregateErrors(ReactSharedInternals.thrownErrors), ReactSharedInternals.thrownErrors.length = 0, reject(queue)) : resolve(returnValue);
+        }
+        function flushActQueue(queue) {
+          if (!isFlushing) {
+            isFlushing = true;
+            var i = 0;
+            try {
+              for (; i < queue.length; i++) {
+                var callback = queue[i];
+                do {
+                  ReactSharedInternals.didUsePromise = false;
+                  var continuation = callback(false);
+                  if (null !== continuation) {
+                    if (ReactSharedInternals.didUsePromise) {
+                      queue[i] = callback;
+                      queue.splice(0, i);
+                      return;
+                    }
+                    callback = continuation;
+                  } else
+                    break;
+                } while (1);
+              }
+              queue.length = 0;
+            } catch (error) {
+              queue.splice(0, i + 1), ReactSharedInternals.thrownErrors.push(error);
+            } finally {
+              isFlushing = false;
+            }
+          }
+        }
+        "undefined" !== typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ && "function" === typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart && __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStart(Error());
+        var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element"), REACT_PORTAL_TYPE = Symbol.for("react.portal"), REACT_FRAGMENT_TYPE = Symbol.for("react.fragment"), REACT_STRICT_MODE_TYPE = Symbol.for("react.strict_mode"), REACT_PROFILER_TYPE = Symbol.for("react.profiler");
+        Symbol.for("react.provider");
+        var REACT_CONSUMER_TYPE = Symbol.for("react.consumer"), REACT_CONTEXT_TYPE = Symbol.for("react.context"), REACT_FORWARD_REF_TYPE = Symbol.for("react.forward_ref"), REACT_SUSPENSE_TYPE = Symbol.for("react.suspense"), REACT_SUSPENSE_LIST_TYPE = Symbol.for("react.suspense_list"), REACT_MEMO_TYPE = Symbol.for("react.memo"), REACT_LAZY_TYPE = Symbol.for("react.lazy"), REACT_ACTIVITY_TYPE = Symbol.for("react.activity"), MAYBE_ITERATOR_SYMBOL = Symbol.iterator, didWarnStateUpdateForUnmountedComponent = {}, ReactNoopUpdateQueue = {
+          isMounted: function() {
+            return false;
+          },
+          enqueueForceUpdate: function(publicInstance) {
+            warnNoop(publicInstance, "forceUpdate");
+          },
+          enqueueReplaceState: function(publicInstance) {
+            warnNoop(publicInstance, "replaceState");
+          },
+          enqueueSetState: function(publicInstance) {
+            warnNoop(publicInstance, "setState");
+          }
+        }, assign = Object.assign, emptyObject = {};
+        Object.freeze(emptyObject);
+        Component.prototype.isReactComponent = {};
+        Component.prototype.setState = function(partialState, callback) {
+          if ("object" !== typeof partialState && "function" !== typeof partialState && null != partialState)
+            throw Error(
+              "takes an object of state variables to update or a function which returns an object of state variables."
+            );
+          this.updater.enqueueSetState(this, partialState, callback, "setState");
+        };
+        Component.prototype.forceUpdate = function(callback) {
+          this.updater.enqueueForceUpdate(this, callback, "forceUpdate");
+        };
+        var deprecatedAPIs = {
+          isMounted: [
+            "isMounted",
+            "Instead, make sure to clean up subscriptions and pending requests in componentWillUnmount to prevent memory leaks."
+          ],
+          replaceState: [
+            "replaceState",
+            "Refactor your code to use setState instead (see https://github.com/facebook/react/issues/3236)."
+          ]
+        }, fnName;
+        for (fnName in deprecatedAPIs)
+          deprecatedAPIs.hasOwnProperty(fnName) && defineDeprecationWarning(fnName, deprecatedAPIs[fnName]);
+        ComponentDummy.prototype = Component.prototype;
+        deprecatedAPIs = PureComponent.prototype = new ComponentDummy();
+        deprecatedAPIs.constructor = PureComponent;
+        assign(deprecatedAPIs, Component.prototype);
+        deprecatedAPIs.isPureReactComponent = true;
+        var isArrayImpl = Array.isArray, REACT_CLIENT_REFERENCE = Symbol.for("react.client.reference"), ReactSharedInternals = {
+          H: null,
+          A: null,
+          T: null,
+          S: null,
+          V: null,
+          actQueue: null,
+          isBatchingLegacy: false,
+          didScheduleLegacyUpdate: false,
+          didUsePromise: false,
+          thrownErrors: [],
+          getCurrentStack: null,
+          recentlyCreatedOwnerStacks: 0
+        }, hasOwnProperty = Object.prototype.hasOwnProperty, createTask = console.createTask ? console.createTask : function() {
+          return null;
+        };
+        deprecatedAPIs = {
+          "react-stack-bottom-frame": function(callStackForError) {
+            return callStackForError();
+          }
+        };
+        var specialPropKeyWarningShown, didWarnAboutOldJSXRuntime;
+        var didWarnAboutElementRef = {};
+        var unknownOwnerDebugStack = deprecatedAPIs["react-stack-bottom-frame"].bind(deprecatedAPIs, UnknownOwner)();
+        var unknownOwnerDebugTask = createTask(getTaskName(UnknownOwner));
+        var didWarnAboutMaps = false, userProvidedKeyEscapeRegex = /\/+/g, reportGlobalError = "function" === typeof reportError ? reportError : function(error) {
+          if ("object" === typeof window && "function" === typeof window.ErrorEvent) {
+            var event = new window.ErrorEvent("error", {
+              bubbles: true,
+              cancelable: true,
+              message: "object" === typeof error && null !== error && "string" === typeof error.message ? String(error.message) : String(error),
+              error
+            });
+            if (!window.dispatchEvent(event))
+              return;
+          } else if ("object" === typeof process && "function" === typeof process.emit) {
+            process.emit("uncaughtException", error);
+            return;
+          }
+          console.error(error);
+        }, didWarnAboutMessageChannel = false, enqueueTaskImpl = null, actScopeDepth = 0, didWarnNoAwaitAct = false, isFlushing = false, queueSeveralMicrotasks = "function" === typeof queueMicrotask ? function(callback) {
+          queueMicrotask(function() {
+            return queueMicrotask(callback);
+          });
+        } : enqueueTask;
+        deprecatedAPIs = Object.freeze({
+          __proto__: null,
+          c: function(size) {
+            return resolveDispatcher().useMemoCache(size);
+          }
+        });
+        exports.Children = {
+          map: mapChildren,
+          forEach: function(children, forEachFunc, forEachContext) {
+            mapChildren(
+              children,
+              function() {
+                forEachFunc.apply(this, arguments);
+              },
+              forEachContext
+            );
+          },
+          count: function(children) {
+            var n = 0;
+            mapChildren(children, function() {
+              n++;
+            });
+            return n;
+          },
+          toArray: function(children) {
+            return mapChildren(children, function(child) {
+              return child;
+            }) || [];
+          },
+          only: function(children) {
+            if (!isValidElement(children))
+              throw Error(
+                "React.Children.only expected to receive a single React element child."
+              );
+            return children;
+          }
+        };
+        exports.Component = Component;
+        exports.Fragment = REACT_FRAGMENT_TYPE;
+        exports.Profiler = REACT_PROFILER_TYPE;
+        exports.PureComponent = PureComponent;
+        exports.StrictMode = REACT_STRICT_MODE_TYPE;
+        exports.Suspense = REACT_SUSPENSE_TYPE;
+        exports.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE = ReactSharedInternals;
+        exports.__COMPILER_RUNTIME = deprecatedAPIs;
+        exports.act = function(callback) {
+          var prevActQueue = ReactSharedInternals.actQueue, prevActScopeDepth = actScopeDepth;
+          actScopeDepth++;
+          var queue = ReactSharedInternals.actQueue = null !== prevActQueue ? prevActQueue : [], didAwaitActCall = false;
+          try {
+            var result = callback();
+          } catch (error) {
+            ReactSharedInternals.thrownErrors.push(error);
+          }
+          if (0 < ReactSharedInternals.thrownErrors.length)
+            throw popActScope(prevActQueue, prevActScopeDepth), callback = aggregateErrors(ReactSharedInternals.thrownErrors), ReactSharedInternals.thrownErrors.length = 0, callback;
+          if (null !== result && "object" === typeof result && "function" === typeof result.then) {
+            var thenable = result;
+            queueSeveralMicrotasks(function() {
+              didAwaitActCall || didWarnNoAwaitAct || (didWarnNoAwaitAct = true, console.error(
+                "You called act(async () => ...) without await. This could lead to unexpected testing behaviour, interleaving multiple act calls and mixing their scopes. You should - await act(async () => ...);"
+              ));
+            });
+            return {
+              then: function(resolve, reject) {
+                didAwaitActCall = true;
+                thenable.then(
+                  function(returnValue) {
+                    popActScope(prevActQueue, prevActScopeDepth);
+                    if (0 === prevActScopeDepth) {
+                      try {
+                        flushActQueue(queue), enqueueTask(function() {
+                          return recursivelyFlushAsyncActWork(
+                            returnValue,
+                            resolve,
+                            reject
+                          );
+                        });
+                      } catch (error$0) {
+                        ReactSharedInternals.thrownErrors.push(error$0);
+                      }
+                      if (0 < ReactSharedInternals.thrownErrors.length) {
+                        var _thrownError = aggregateErrors(
+                          ReactSharedInternals.thrownErrors
+                        );
+                        ReactSharedInternals.thrownErrors.length = 0;
+                        reject(_thrownError);
+                      }
+                    } else
+                      resolve(returnValue);
+                  },
+                  function(error) {
+                    popActScope(prevActQueue, prevActScopeDepth);
+                    0 < ReactSharedInternals.thrownErrors.length ? (error = aggregateErrors(
+                      ReactSharedInternals.thrownErrors
+                    ), ReactSharedInternals.thrownErrors.length = 0, reject(error)) : reject(error);
+                  }
+                );
+              }
+            };
+          }
+          var returnValue$jscomp$0 = result;
+          popActScope(prevActQueue, prevActScopeDepth);
+          0 === prevActScopeDepth && (flushActQueue(queue), 0 !== queue.length && queueSeveralMicrotasks(function() {
+            didAwaitActCall || didWarnNoAwaitAct || (didWarnNoAwaitAct = true, console.error(
+              "A component suspended inside an `act` scope, but the `act` call was not awaited. When testing React components that depend on asynchronous data, you must await the result:\n\nawait act(() => ...)"
+            ));
+          }), ReactSharedInternals.actQueue = null);
+          if (0 < ReactSharedInternals.thrownErrors.length)
+            throw callback = aggregateErrors(ReactSharedInternals.thrownErrors), ReactSharedInternals.thrownErrors.length = 0, callback;
+          return {
+            then: function(resolve, reject) {
+              didAwaitActCall = true;
+              0 === prevActScopeDepth ? (ReactSharedInternals.actQueue = queue, enqueueTask(function() {
+                return recursivelyFlushAsyncActWork(
+                  returnValue$jscomp$0,
+                  resolve,
+                  reject
+                );
+              })) : resolve(returnValue$jscomp$0);
+            }
+          };
+        };
+        exports.cache = function(fn) {
+          return function() {
+            return fn.apply(null, arguments);
+          };
+        };
+        exports.captureOwnerStack = function() {
+          var getCurrentStack = ReactSharedInternals.getCurrentStack;
+          return null === getCurrentStack ? null : getCurrentStack();
+        };
+        exports.cloneElement = function(element, config, children) {
+          if (null === element || void 0 === element)
+            throw Error(
+              "The argument must be a React element, but you passed " + element + "."
+            );
+          var props = assign({}, element.props), key = element.key, owner = element._owner;
+          if (null != config) {
+            var JSCompiler_inline_result;
+            a: {
+              if (hasOwnProperty.call(config, "ref") && (JSCompiler_inline_result = Object.getOwnPropertyDescriptor(
+                config,
+                "ref"
+              ).get) && JSCompiler_inline_result.isReactWarning) {
+                JSCompiler_inline_result = false;
+                break a;
+              }
+              JSCompiler_inline_result = void 0 !== config.ref;
+            }
+            JSCompiler_inline_result && (owner = getOwner());
+            hasValidKey(config) && (checkKeyStringCoercion(config.key), key = "" + config.key);
+            for (propName in config)
+              !hasOwnProperty.call(config, propName) || "key" === propName || "__self" === propName || "__source" === propName || "ref" === propName && void 0 === config.ref || (props[propName] = config[propName]);
+          }
+          var propName = arguments.length - 2;
+          if (1 === propName)
+            props.children = children;
+          else if (1 < propName) {
+            JSCompiler_inline_result = Array(propName);
+            for (var i = 0; i < propName; i++)
+              JSCompiler_inline_result[i] = arguments[i + 2];
+            props.children = JSCompiler_inline_result;
+          }
+          props = ReactElement(
+            element.type,
+            key,
+            void 0,
+            void 0,
+            owner,
+            props,
+            element._debugStack,
+            element._debugTask
+          );
+          for (key = 2; key < arguments.length; key++)
+            owner = arguments[key], isValidElement(owner) && owner._store && (owner._store.validated = 1);
+          return props;
+        };
+        exports.createContext = function(defaultValue) {
+          defaultValue = {
+            $$typeof: REACT_CONTEXT_TYPE,
+            _currentValue: defaultValue,
+            _currentValue2: defaultValue,
+            _threadCount: 0,
+            Provider: null,
+            Consumer: null
+          };
+          defaultValue.Provider = defaultValue;
+          defaultValue.Consumer = {
+            $$typeof: REACT_CONSUMER_TYPE,
+            _context: defaultValue
+          };
+          defaultValue._currentRenderer = null;
+          defaultValue._currentRenderer2 = null;
+          return defaultValue;
+        };
+        exports.createElement = function(type, config, children) {
+          for (var i = 2; i < arguments.length; i++) {
+            var node = arguments[i];
+            isValidElement(node) && node._store && (node._store.validated = 1);
+          }
+          i = {};
+          node = null;
+          if (null != config)
+            for (propName in didWarnAboutOldJSXRuntime || !("__self" in config) || "key" in config || (didWarnAboutOldJSXRuntime = true, console.warn(
+              "Your app (or one of its dependencies) is using an outdated JSX transform. Update to the modern JSX transform for faster performance: https://react.dev/link/new-jsx-transform"
+            )), hasValidKey(config) && (checkKeyStringCoercion(config.key), node = "" + config.key), config)
+              hasOwnProperty.call(config, propName) && "key" !== propName && "__self" !== propName && "__source" !== propName && (i[propName] = config[propName]);
+          var childrenLength = arguments.length - 2;
+          if (1 === childrenLength)
+            i.children = children;
+          else if (1 < childrenLength) {
+            for (var childArray = Array(childrenLength), _i = 0; _i < childrenLength; _i++)
+              childArray[_i] = arguments[_i + 2];
+            Object.freeze && Object.freeze(childArray);
+            i.children = childArray;
+          }
+          if (type && type.defaultProps)
+            for (propName in childrenLength = type.defaultProps, childrenLength)
+              void 0 === i[propName] && (i[propName] = childrenLength[propName]);
+          node && defineKeyPropWarningGetter(
+            i,
+            "function" === typeof type ? type.displayName || type.name || "Unknown" : type
+          );
+          var propName = 1e4 > ReactSharedInternals.recentlyCreatedOwnerStacks++;
+          return ReactElement(
+            type,
+            node,
+            void 0,
+            void 0,
+            getOwner(),
+            i,
+            propName ? Error("react-stack-top-frame") : unknownOwnerDebugStack,
+            propName ? createTask(getTaskName(type)) : unknownOwnerDebugTask
+          );
+        };
+        exports.createRef = function() {
+          var refObject = { current: null };
+          Object.seal(refObject);
+          return refObject;
+        };
+        exports.forwardRef = function(render) {
+          null != render && render.$$typeof === REACT_MEMO_TYPE ? console.error(
+            "forwardRef requires a render function but received a `memo` component. Instead of forwardRef(memo(...)), use memo(forwardRef(...))."
+          ) : "function" !== typeof render ? console.error(
+            "forwardRef requires a render function but was given %s.",
+            null === render ? "null" : typeof render
+          ) : 0 !== render.length && 2 !== render.length && console.error(
+            "forwardRef render functions accept exactly two parameters: props and ref. %s",
+            1 === render.length ? "Did you forget to use the ref parameter?" : "Any additional parameter will be undefined."
+          );
+          null != render && null != render.defaultProps && console.error(
+            "forwardRef render functions do not support defaultProps. Did you accidentally pass a React component?"
+          );
+          var elementType = { $$typeof: REACT_FORWARD_REF_TYPE, render }, ownName;
+          Object.defineProperty(elementType, "displayName", {
+            enumerable: false,
+            configurable: true,
+            get: function() {
+              return ownName;
+            },
+            set: function(name) {
+              ownName = name;
+              render.name || render.displayName || (Object.defineProperty(render, "name", { value: name }), render.displayName = name);
+            }
+          });
+          return elementType;
+        };
+        exports.isValidElement = isValidElement;
+        exports.lazy = function(ctor) {
+          return {
+            $$typeof: REACT_LAZY_TYPE,
+            _payload: { _status: -1, _result: ctor },
+            _init: lazyInitializer
+          };
+        };
+        exports.memo = function(type, compare) {
+          null == type && console.error(
+            "memo: The first argument must be a component. Instead received: %s",
+            null === type ? "null" : typeof type
+          );
+          compare = {
+            $$typeof: REACT_MEMO_TYPE,
+            type,
+            compare: void 0 === compare ? null : compare
+          };
+          var ownName;
+          Object.defineProperty(compare, "displayName", {
+            enumerable: false,
+            configurable: true,
+            get: function() {
+              return ownName;
+            },
+            set: function(name) {
+              ownName = name;
+              type.name || type.displayName || (Object.defineProperty(type, "name", { value: name }), type.displayName = name);
+            }
+          });
+          return compare;
+        };
+        exports.startTransition = function(scope) {
+          var prevTransition = ReactSharedInternals.T, currentTransition = {};
+          ReactSharedInternals.T = currentTransition;
+          currentTransition._updatedFibers = /* @__PURE__ */ new Set();
+          try {
+            var returnValue = scope(), onStartTransitionFinish = ReactSharedInternals.S;
+            null !== onStartTransitionFinish && onStartTransitionFinish(currentTransition, returnValue);
+            "object" === typeof returnValue && null !== returnValue && "function" === typeof returnValue.then && returnValue.then(noop, reportGlobalError);
+          } catch (error) {
+            reportGlobalError(error);
+          } finally {
+            null === prevTransition && currentTransition._updatedFibers && (scope = currentTransition._updatedFibers.size, currentTransition._updatedFibers.clear(), 10 < scope && console.warn(
+              "Detected a large number of updates inside startTransition. If this is due to a subscription please re-write it to use React provided hooks. Otherwise concurrent mode guarantees are off the table."
+            )), ReactSharedInternals.T = prevTransition;
+          }
+        };
+        exports.unstable_useCacheRefresh = function() {
+          return resolveDispatcher().useCacheRefresh();
+        };
+        exports.use = function(usable) {
+          return resolveDispatcher().use(usable);
+        };
+        exports.useActionState = function(action, initialState, permalink) {
+          return resolveDispatcher().useActionState(
+            action,
+            initialState,
+            permalink
+          );
+        };
+        exports.useCallback = function(callback, deps) {
+          return resolveDispatcher().useCallback(callback, deps);
+        };
+        exports.useContext = function(Context) {
+          var dispatcher = resolveDispatcher();
+          Context.$$typeof === REACT_CONSUMER_TYPE && console.error(
+            "Calling useContext(Context.Consumer) is not supported and will cause bugs. Did you mean to call useContext(Context) instead?"
+          );
+          return dispatcher.useContext(Context);
+        };
+        exports.useDebugValue = function(value, formatterFn) {
+          return resolveDispatcher().useDebugValue(value, formatterFn);
+        };
+        exports.useDeferredValue = function(value, initialValue) {
+          return resolveDispatcher().useDeferredValue(value, initialValue);
+        };
+        exports.useEffect = function(create, createDeps, update) {
+          null == create && console.warn(
+            "React Hook useEffect requires an effect callback. Did you forget to pass a callback to the hook?"
+          );
+          var dispatcher = resolveDispatcher();
+          if ("function" === typeof update)
+            throw Error(
+              "useEffect CRUD overload is not enabled in this build of React."
+            );
+          return dispatcher.useEffect(create, createDeps);
+        };
+        exports.useId = function() {
+          return resolveDispatcher().useId();
+        };
+        exports.useImperativeHandle = function(ref, create, deps) {
+          return resolveDispatcher().useImperativeHandle(ref, create, deps);
+        };
+        exports.useInsertionEffect = function(create, deps) {
+          null == create && console.warn(
+            "React Hook useInsertionEffect requires an effect callback. Did you forget to pass a callback to the hook?"
+          );
+          return resolveDispatcher().useInsertionEffect(create, deps);
+        };
+        exports.useLayoutEffect = function(create, deps) {
+          null == create && console.warn(
+            "React Hook useLayoutEffect requires an effect callback. Did you forget to pass a callback to the hook?"
+          );
+          return resolveDispatcher().useLayoutEffect(create, deps);
+        };
+        exports.useMemo = function(create, deps) {
+          return resolveDispatcher().useMemo(create, deps);
+        };
+        exports.useOptimistic = function(passthrough, reducer) {
+          return resolveDispatcher().useOptimistic(passthrough, reducer);
+        };
+        exports.useReducer = function(reducer, initialArg, init) {
+          return resolveDispatcher().useReducer(reducer, initialArg, init);
+        };
+        exports.useRef = function(initialValue) {
+          return resolveDispatcher().useRef(initialValue);
+        };
+        exports.useState = function(initialState) {
+          return resolveDispatcher().useState(initialState);
+        };
+        exports.useSyncExternalStore = function(subscribe, getSnapshot, getServerSnapshot) {
+          return resolveDispatcher().useSyncExternalStore(
+            subscribe,
+            getSnapshot,
+            getServerSnapshot
+          );
+        };
+        exports.useTransition = function() {
+          return resolveDispatcher().useTransition();
+        };
+        exports.version = "19.1.0";
+        "undefined" !== typeof __REACT_DEVTOOLS_GLOBAL_HOOK__ && "function" === typeof __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStop && __REACT_DEVTOOLS_GLOBAL_HOOK__.registerInternalModuleStop(Error());
+      })();
+    }
+  });
+
+  // node_modules/react/index.js
+  var require_react = __commonJS({
+    "node_modules/react/index.js"(exports, module) {
+      "use strict";
+      if (false) {
+        module.exports = null;
+      } else {
+        module.exports = require_react_development();
+      }
+    }
+  });
+
+  // <stdin>
+  var require_stdin = __commonJS({
+    "<stdin>"(exports, module) {
+      var React = require_react();
+      function createErrorBoundary() {
+        return class ErrorBoundary extends React.Component {
+          constructor(props) {
+            super(props);
+            this.state = {
+              hasError: false,
+              error: null,
+              errorInfo: null,
+              isCopied: false,
+              isMinimized: false,
+              isFullWidth: true,
+              copyButtonState: "default"
+            };
+            this.copyErrorToClipboard = this.copyErrorToClipboard.bind(this);
+            this.toggleMinimize = this.toggleMinimize.bind(this);
+            this.toggleFullWidth = this.toggleFullWidth.bind(this);
+          }
+          static getDerivedStateFromError(error) {
+            return {
+              hasError: true,
+              error,
+              errorInfo: null,
+              isCopied: false,
+              isMinimized: false,
+              // Start expanded when error occurs
+              isFullWidth: false,
+              copyButtonState: "default"
+            };
+          }
+          componentDidCatch(error, errorInfo) {
+            this.setState({
+              error,
+              errorInfo
+            });
+            console.error("Error caught by ErrorBoundary:", error, errorInfo);
+          }
+          copyErrorToClipboard() {
+            if (this.state.error) {
+              const errorText = `Error: ${this.state.error.toString()}
+
+Component Stack:
+${this.state.errorInfo ? this.state.errorInfo.componentStack : "Not available"}`;
+              const fallbackCopyTextToClipboard = (text) => {
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.top = "0";
+                textArea.style.left = "0";
+                textArea.style.position = "fixed";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                  const successful = document.execCommand("copy");
+                  const msg = successful ? "Text copied to clipboard" : "Failed to copy text";
+                  console.log(msg);
+                  this.setState({
+                    isCopied: successful,
+                    copyButtonState: successful ? "copied" : "default"
+                  });
+                  if (successful) {
+                    setTimeout(() => {
+                      this.setState({
+                        isCopied: false,
+                        copyButtonState: "default"
+                      });
+                    }, 2e3);
+                  }
+                } catch (err) {
+                  console.error("Fallback: Failed to copy text: ", err);
+                } finally {
+                  document.body.removeChild(textArea);
+                }
+              };
+              if (!navigator.clipboard) {
+                fallbackCopyTextToClipboard(errorText);
+                return;
+              }
+              navigator.clipboard.writeText(errorText).then(() => {
+                this.setState({
+                  isCopied: true,
+                  copyButtonState: "copied"
+                });
+                setTimeout(() => {
+                  this.setState({
+                    isCopied: false,
+                    copyButtonState: "default"
+                  });
+                }, 2e3);
+              }).catch((err) => {
+                console.error("Failed to copy error details:", err);
+                fallbackCopyTextToClipboard(errorText);
+              });
+            }
+          }
+          toggleMinimize() {
+            this.setState((prevState) => ({
+              isMinimized: !prevState.isMinimized,
+              // If minimizing, ensure it's not full width
+              isFullWidth: prevState.isMinimized ? prevState.isFullWidth : false
+            }));
+          }
+          toggleFullWidth() {
+            if (!this.state.isMinimized) {
+              this.setState((prevState) => ({
+                isFullWidth: !prevState.isFullWidth
+              }));
+            }
+          }
+          render() {
+            if (this.state.hasError) {
+              const { isMinimized, isFullWidth, isCopied, error, errorInfo } = this.state;
+              const AlertTriangleIcon = (_a) => {
+                var _b = _a, { className } = _b, otherProps = __objRest(_b, ["className"]);
+                return /* @__PURE__ */ React.createElement(
+                  "svg",
+                  __spreadValues({
+                    xmlns: "http://www.w3.org/2000/svg",
+                    width: isMinimized ? "16" : "20",
+                    height: isMinimized ? "16" : "20",
+                    viewBox: "0 0 24 24",
+                    fill: "none",
+                    stroke: "currentColor",
+                    strokeWidth: "2",
+                    strokeLinecap: "round",
+                    strokeLinejoin: "round",
+                    className: className || "text-red-500 dark:text-red-400"
+                  }, otherProps),
+                  /* @__PURE__ */ React.createElement("path", { d: "M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" }),
+                  /* @__PURE__ */ React.createElement("line", { x1: "12", y1: "9", x2: "12", y2: "13" }),
+                  /* @__PURE__ */ React.createElement("line", { x1: "12", y1: "17", x2: "12.01", y2: "17" })
+                );
+              };
+              const CopyIcon = () => /* @__PURE__ */ React.createElement(
+                "svg",
+                {
+                  xmlns: "http://www.w3.org/2000/svg",
+                  width: "16",
+                  height: "16",
+                  viewBox: "0 0 24 24",
+                  fill: "none",
+                  stroke: "currentColor",
+                  strokeWidth: "2",
+                  strokeLinecap: "round",
+                  strokeLinejoin: "round"
+                },
+                /* @__PURE__ */ React.createElement("rect", { x: "9", y: "9", width: "13", height: "13", rx: "2", ry: "2" }),
+                /* @__PURE__ */ React.createElement("path", { d: "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" })
+              );
+              const MinimizeIcon = () => /* @__PURE__ */ React.createElement(
+                "svg",
+                {
+                  xmlns: "http://www.w3.org/2000/svg",
+                  width: "16",
+                  height: "16",
+                  viewBox: "0 0 24 24",
+                  fill: "none",
+                  stroke: "currentColor",
+                  strokeWidth: "2",
+                  strokeLinecap: "round",
+                  strokeLinejoin: "round"
+                },
+                /* @__PURE__ */ React.createElement("line", { x1: "5", y1: "12", x2: "19", y2: "12" })
+              );
+              const ExpandIcon = () => /* @__PURE__ */ React.createElement(
+                "svg",
+                {
+                  xmlns: "http://www.w3.org/2000/svg",
+                  width: "16",
+                  height: "16",
+                  viewBox: "0 0 24 24",
+                  fill: "none",
+                  stroke: "currentColor",
+                  strokeWidth: "2",
+                  strokeLinecap: "round",
+                  strokeLinejoin: "round"
+                },
+                /* @__PURE__ */ React.createElement("polyline", { points: "15 3 21 3 21 9" }),
+                /* @__PURE__ */ React.createElement("polyline", { points: "9 21 3 21 3 15" }),
+                /* @__PURE__ */ React.createElement("line", { x1: "21", y1: "3", x2: "14", y2: "10" }),
+                /* @__PURE__ */ React.createElement("line", { x1: "3", y1: "21", x2: "10", y2: "14" })
+              );
+              const CompressIcon = () => /* @__PURE__ */ React.createElement(
+                "svg",
+                {
+                  xmlns: "http://www.w3.org/2000/svg",
+                  width: "16",
+                  height: "16",
+                  viewBox: "0 0 24 24",
+                  fill: "none",
+                  stroke: "currentColor",
+                  strokeWidth: "2",
+                  strokeLinecap: "round",
+                  strokeLinejoin: "round"
+                },
+                /* @__PURE__ */ React.createElement("polyline", { points: "4 14 10 14 10 20" }),
+                /* @__PURE__ */ React.createElement("polyline", { points: "20 10 14 10 14 4" }),
+                /* @__PURE__ */ React.createElement("line", { x1: "14", y1: "10", x2: "21", y2: "3" }),
+                /* @__PURE__ */ React.createElement("line", { x1: "3", y1: "21", x2: "10", y2: "14" })
+              );
+              const RefreshIcon = () => /* @__PURE__ */ React.createElement(
+                "svg",
+                {
+                  xmlns: "http://www.w3.org/2000/svg",
+                  width: "16",
+                  height: "16",
+                  viewBox: "0 0 24 24",
+                  fill: "none",
+                  stroke: "currentColor",
+                  strokeWidth: "2",
+                  strokeLinecap: "round",
+                  strokeLinejoin: "round"
+                },
+                /* @__PURE__ */ React.createElement("path", { d: "M23 4v6h-6" }),
+                /* @__PURE__ */ React.createElement("path", { d: "M1 20v-6h6" }),
+                /* @__PURE__ */ React.createElement("path", { d: "M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" })
+              );
+              const CheckIcon = () => /* @__PURE__ */ React.createElement(
+                "svg",
+                {
+                  xmlns: "http://www.w3.org/2000/svg",
+                  width: "14",
+                  height: "14",
+                  viewBox: "0 0 24 24",
+                  fill: "none",
+                  stroke: "currentColor",
+                  strokeWidth: "2",
+                  strokeLinecap: "round",
+                  strokeLinejoin: "round"
+                },
+                /* @__PURE__ */ React.createElement("path", { d: "M20 6L9 17l-5-5" })
+              );
+              if (isMinimized) {
+                return /* @__PURE__ */ React.createElement(React.Fragment, null, this.props.children, /* @__PURE__ */ React.createElement(
+                  "div",
+                  {
+                    className: "fixed bottom-4 right-4 z-[9999]",
+                    onClick: this.toggleMinimize
+                  },
+                  /* @__PURE__ */ React.createElement("div", { className: "group flex items-center justify-center w-10 h-10 rounded-full bg-red-500 shadow-lg cursor-pointer hover:bg-red-600 transition-colors dark:bg-red-700 dark:hover:bg-red-600" }, /* @__PURE__ */ React.createElement(AlertTriangleIcon, { className: "text-white dark:text-gray-100" }), /* @__PURE__ */ React.createElement("div", { className: "absolute right-12 bottom-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 bg-gray-800 text-white text-xs rounded py-1 px-2 whitespace-nowrap dark:bg-gray-900 shadow-md" }, "Error - Click to expand"))
+                ));
+              }
+              const baseContainerClasses = "fixed bottom-0 z-[9999] transition-all duration-300 ease-in-out mb-8";
+              const innerBoxBaseClasses = "relative overflow-hidden rounded-lg border border-red-300 bg-white shadow-xl dark:border-red-700 dark:bg-gray-950";
+              const positionAndWidthClass = isFullWidth ? "inset-x-0 w-full" : "right-4 w-[32rem] max-w-[90vw]";
+              const paddingClass = isFullWidth ? "p-4" : "";
+              return /* @__PURE__ */ React.createElement(React.Fragment, null, this.props.children, /* @__PURE__ */ React.createElement("div", { className: `${baseContainerClasses} ${positionAndWidthClass} ${paddingClass}` }, /* @__PURE__ */ React.createElement(
+                "div",
+                {
+                  className: `${innerBoxBaseClasses} ${isFullWidth ? "mx-auto" : ""}`,
+                  style: isFullWidth ? { maxWidth: "100%" } : {}
+                },
+                /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between bg-gradient-to-r from-red-100 to-red-200 px-3 py-2 dark:from-red-950/50 dark:to-red-900/50" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement(AlertTriangleIcon, { className: "text-red-500 dark:text-red-400" }), /* @__PURE__ */ React.createElement("h3", { className: "text-sm font-semibold text-red-800 dark:text-red-300" }, "Sorry, something went wrong")), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1" }, /* @__PURE__ */ React.createElement(
+                  "button",
+                  {
+                    onClick: () => window.location.reload(),
+                    className: "rounded p-1 text-gray-600 hover:bg-red-200/50 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-red-800/50 dark:hover:text-gray-200 transition-colors",
+                    title: "Refresh page"
+                  },
+                  /* @__PURE__ */ React.createElement(RefreshIcon, null)
+                ), /* @__PURE__ */ React.createElement(
+                  "button",
+                  {
+                    onClick: this.toggleFullWidth,
+                    className: "rounded p-1 text-gray-600 hover:bg-red-200/50 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-red-800/50 dark:hover:text-gray-200 transition-colors",
+                    title: isFullWidth ? "Reduce width" : "Expand to full width"
+                  },
+                  isFullWidth ? /* @__PURE__ */ React.createElement(CompressIcon, null) : /* @__PURE__ */ React.createElement(ExpandIcon, null)
+                ), /* @__PURE__ */ React.createElement(
+                  "button",
+                  {
+                    onClick: this.toggleMinimize,
+                    className: "rounded p-1 text-gray-600 hover:bg-red-200/50 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-red-800/50 dark:hover:text-gray-200 transition-colors",
+                    title: "Minimize"
+                  },
+                  /* @__PURE__ */ React.createElement(MinimizeIcon, null)
+                ))),
+                /* @__PURE__ */ React.createElement("div", { className: "p-4" }, /* @__PURE__ */ React.createElement("div", { className: "mb-3" }, /* @__PURE__ */ React.createElement("p", { className: "text-sm text-gray-700 dark:text-gray-300" }, "You can copy the error details and ask Gemini to fix the error.")), /* @__PURE__ */ React.createElement(
+                  "div",
+                  {
+                    className: `overflow-auto rounded bg-gray-50 p-3 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 scrollbar-none ${isFullWidth ? "max-h-[40vh]" : "max-h-60"}`
+                  },
+                  /* @__PURE__ */ React.createElement("div", { className: "space-y-3" }, /* @__PURE__ */ React.createElement("div", { className: "space-y-1" }, /* @__PURE__ */ React.createElement("h4", { className: "text-xs uppercase font-semibold text-gray-500 dark:text-gray-400" }, "Error Message:"), /* @__PURE__ */ React.createElement("p", { className: "font-mono text-xs text-red-700 dark:text-red-400 break-words px-2 py-1.5 bg-red-50 dark:bg-red-900/30 rounded border border-red-100 dark:border-red-900/50" }, error ? error.toString() : "No error message available.")), errorInfo && /* @__PURE__ */ React.createElement("div", { className: "space-y-1" }, /* @__PURE__ */ React.createElement("h4", { className: "text-xs uppercase font-semibold text-gray-500 dark:text-gray-400" }, "Component Stack:"), /* @__PURE__ */ React.createElement("pre", { className: "whitespace-pre-wrap font-mono text-xs text-gray-700 dark:text-gray-300 px-2 py-1.5 bg-gray-100 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700" }, errorInfo.componentStack)))
+                ), /* @__PURE__ */ React.createElement("div", { className: "mt-4" }, /* @__PURE__ */ React.createElement(
+                  "button",
+                  {
+                    onClick: this.copyErrorToClipboard,
+                    className: `flex items-center justify-center gap-2 px-4 py-2 text-white rounded-md transition-colors w-full ${this.state.copyButtonState === "copied" ? "bg-blue-600 hover:bg-blue-700" : "bg-indigo-600 hover:bg-indigo-700"}`
+                  },
+                  this.state.copyButtonState === "copied" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(CheckIcon, null), "Copied to Clipboard!") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(CopyIcon, null), "Copy Error Details")
+                )))
+              )));
+            }
+            return this.props.children;
+          }
+        };
+      }
+      module.exports = { createErrorBoundary };
+    }
+  });
+  return require_stdin();
+})();
+/*! Bundled license information:
+
+react/cjs/react.development.js:
+  (**
+   * @license React
+   * react.development.js
+   *
+   * Copyright (c) Meta Platforms, Inc. and affiliates.
+   *
+   * This source code is licensed under the MIT license found in the
+   * LICENSE file in the root directory of this source tree.
+   *)
+*/
+
+
+                // Use the exported createErrorBoundary function
+                const ErrorBoundary = ErrorBoundaryModule.createErrorBoundary();
+
+                const AppComponent = React.createElement(
+                    ErrorBoundary,
+                    null,
+                    React.createElement(App.default, null)
+                );
+                root.render(AppComponent);
+            });
+        </script>
+    </body>
+</html>
