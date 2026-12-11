@@ -1,0 +1,387 @@
+/* LifeLink prototype recreation — responsive HTML/CSS */
+:root {
+  --red: #e7194e;
+  --red-dark: #c91d43;
+  --navy: #10182b;
+  --navy-soft: #202b40;
+  --ink: #111827;
+  --muted: #586170;
+  --pink-bg: #fff3f4;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: #fff;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+}
+
+/* Dark demo mode panel */
+.demo-bar {
+  padding: 14px 4.1% 16px;
+  background: var(--navy);
+  color: #f8fafc;
+}
+
+.demo-label {
+  display: inline-block;
+  margin-bottom: 13px;
+  padding: 7px 13px;
+  border: 1px solid #a71943;
+  border-radius: 7px;
+  background: #4a0921;
+  color: #ff829e;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .4px;
+}
+
+.demo-tabs {
+  display: grid;
+  grid-template-columns: .8fr 1fr 1.45fr 1.35fr;
+  gap: 8px;
+}
+
+.tab {
+  min-height: 64px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--navy-soft);
+  color: #dbe2ee;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.tab.active {
+  min-height: 48px;
+  align-self: center;
+  border-radius: 24px;
+  background: var(--red);
+  color: white;
+}
+
+/* White header */
+.site-header {
+  min-height: 98px;
+  padding: 18px 4.1%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(24, 24, 35, .08);
+  position: relative;
+  z-index: 1;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  color: var(--red-dark);
+  text-decoration: none;
+  font-size: clamp(25px, 4vw, 34px);
+  font-weight: 750;
+  letter-spacing: -1.2px;
+}
+
+.brand-icon {
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  border-radius: 19px;
+  background: linear-gradient(145deg, #ed3d59, #bd153b);
+  box-shadow: 0 8px 18px rgba(201, 29, 67, .18);
+}
+
+.brand-icon svg {
+  width: 34px;
+  fill: white;
+}
+
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 5vw, 42px);
+  font-size: 17px;
+}
+
+.main-nav a {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sign-in {
+  color: #374151;
+}
+
+.register {
+  padding: 15px 26px;
+  border-radius: 18px;
+  background: var(--red);
+  color: white;
+  box-shadow: 0 8px 17px rgba(231, 25, 78, .18);
+}
+
+/* Hero */
+.hero {
+  min-height: 790px;
+  padding: 112px 4.1% 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 224, 228, .75), transparent 55%),
+    linear-gradient(180deg, #fff4f4 0%, #fff 68%);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 43px;
+  padding: 11px 20px;
+  border: 1px solid #f7dfe3;
+  border-radius: 999px;
+  background: rgba(255, 230, 234, .65);
+  color: #c87989;
+  font-size: 16px;
+}
+
+.sparkle {
+  color: #df7890;
+  font-size: 25px;
+  line-height: 1;
+}
+
+.hero h1 {
+  margin: 0;
+  color: #111827;
+  font-size: clamp(38px, 7vw, 62px);
+  line-height: 1.24;
+  font-weight: 780;
+  letter-spacing: -2.7px;
+}
+
+.hero h1 span {
+  color: var(--red-dark);
+}
+
+.hero-copy {
+  max-width: 650px;
+  margin: 48px auto 64px;
+  color: #59616d;
+  font-size: clamp(19px, 3vw, 25px);
+  line-height: 1.72;
+  font-weight: 400;
+}
+
+.hero-actions {
+  width: 100%;
+  max-width: 650px;
+  display: grid;
+  gap: 24px;
+}
+
+.primary-action,
+.secondary-action {
+  min-height: 90px;
+  padding: 20px 25px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 13px;
+  border-radius: 23px;
+  text-decoration: none;
+  font-size: 22px;
+  font-weight: 650;
+  box-shadow: 0 12px 22px rgba(19, 24, 38, .10);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.primary-action:hover,
+.secondary-action:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 25px rgba(19, 24, 38, .14);
+}
+
+.primary-action {
+  background: var(--red);
+  color: white;
+  box-shadow: 0 12px 22px rgba(231, 25, 78, .20);
+}
+
+.secondary-action {
+  border: 1px solid #293449;
+  background: var(--navy);
+  color: white;
+}
+
+.primary-action svg,
+.secondary-action svg {
+  width: 27px;
+  height: 27px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.secondary-action svg {
+  fill: #ef4267;
+  stroke: #ef4267;
+}
+
+.info-link {
+  align-self: flex-start;
+  margin: 22px 0 0 2%;
+  color: #30343a;
+  font-size: 34px;
+  text-decoration: none;
+}
+
+.content-section {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 55px 5%;
+  border-bottom: 1px solid #f0e5e7;
+}
+
+.content-section h2 {
+  margin: 0 0 10px;
+  color: var(--red-dark);
+}
+
+.content-section p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* Small screens */
+@media (max-width: 600px) {
+  .demo-bar {
+    padding: 12px 4% 14px;
+  }
+
+  .demo-tabs {
+    grid-template-columns: .8fr 1fr 1.45fr 1.35fr;
+    gap: 6px;
+  }
+
+  .tab {
+    min-width: 0;
+    min-height: 62px;
+    padding: 7px 5px;
+    border-radius: 14px;
+    font-size: 13px;
+  }
+
+  .tab.active {
+    min-height: 44px;
+  }
+
+  .site-header {
+    min-height: 90px;
+    padding: 14px 4%;
+    gap: 10px;
+  }
+
+  .brand {
+    gap: 9px;
+    font-size: 25px;
+  }
+
+  .brand-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 17px;
+  }
+
+  .main-nav {
+    gap: 18px;
+    font-size: 15px;
+  }
+
+  .register {
+    padding: 13px 19px;
+    border-radius: 16px;
+  }
+
+  .hero {
+    min-height: 0;
+    padding: 112px 4% 55px;
+  }
+
+  .status-pill {
+    margin-bottom: 43px;
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+
+  .hero h1 {
+    font-size: clamp(36px, 8.2vw, 47px);
+    letter-spacing: -1.9px;
+  }
+
+  .hero-copy {
+    margin: 48px auto 64px;
+    font-size: 19px;
+    line-height: 1.75;
+  }
+
+  .hero-actions {
+    gap: 24px;
+  }
+
+  .primary-action,
+  .secondary-action {
+    min-height: 86px;
+    border-radius: 22px;
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 370px) {
+  .brand {
+    font-size: 22px;
+  }
+
+  .brand-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .main-nav {
+    gap: 11px;
+    font-size: 14px;
+  }
+
+  .register {
+    padding: 12px 14px;
+  }
+
+  .tab {
+    font-size: 11px;
+  }
+
+  .status-pill {
+    font-size: 12px;
+  }
+}
